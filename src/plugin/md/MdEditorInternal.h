@@ -133,7 +133,12 @@ inline juce::String knobTip(const juce::String& label, int page, const juce::Str
         {"OUT", "Output: MAIN, or A-F (no master effects there)"}, {"TRGG", "Trig group: a trig here also trigs that track"},
         {"MUTG", "Mute group: a trig here silences that track"}, {"TRK", "The track the LFO moves"}, {"PARAM", "The parameter the LFO moves"},
         {"SHP1", "LFO shape"}, {"SHP2", "Second LFO shape (inverted)"}, {"TYPE", "FREE runs on, TRIG restarts each trig, HOLD holds each trig"},
-        {"SPD", "LFO speed (tempo synced). Shift+wheel: divide it, 1/2 to 1/128"}, {"DEP", "LFO depth"}, {"MIX", "Blend SHP1 to SHP2"}, {"DVOL", "Delay into the reverb"},
+        {"SPD", "LFO speed (tempo synced). Shift+wheel: divide it, 1/2 to 1/128"},
+        {"PTC2", "Another oscillator: its interval to the first (OFF, or semitones; Q = a quarter tone more)"},
+        {"PTC3", "Another oscillator: its interval to the first (OFF, or semitones; Q = a quarter tone more)"},
+        {"PTC4", "Another oscillator: its interval to the first (OFF, or semitones; Q = a quarter tone more)"},
+        {"UNIS", "Unison: every oscillator doubled, the pair detuned up to 50 cents each way"},
+        {"SHAP", "Waveform: saw (0) to triangle (127)"}, {"WIDT", "Pulse width: square (0) to thin (127)"}, {"DEP", "LFO depth"}, {"MIX", "Blend SHP1 to SHP2"}, {"DVOL", "Delay into the reverb"},
         {"PRED", "Pre-delay"}, {"DEC", "Decay"}, {"DAMP", "Damping"}, {"HP", "High-pass"}, {"LP", "Low-pass"}, {"GATE", "Gate (127 = open)"},
         {"LEV", "Output level"}, {"TIME", "Delay time (tempo synced)"}, {"FB", "Feedback"}, {"MOD", "Modulation depth"}, {"MFRQ", "Modulation rate"},
     };

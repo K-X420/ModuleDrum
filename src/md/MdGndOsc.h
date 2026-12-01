@@ -23,7 +23,7 @@ public:
     static bool isHostGnd(int id) { return id == kGndSw || id == kGndPu; }
     static constexpr int kGndSn = 1, kGndSw = 4, kGndPu = 5;
     // GND-SN's extras: knobs 5-8 (PTC2 PTC3 PTC4 UNIS) all 0 = the OS's voice untouched
-    static bool snExtras(const std::array<int, 8>& raw) { return raw[4] >= 128 || raw[5] >= 128 || raw[6] >= 128 || raw[7] >= 128; }
+    static bool snExtras(const std::array<int, 8>& raw) { return raw[4] >= 64 || raw[5] >= 64 || raw[6] >= 64 || raw[7] >= 64; }   // (values rounded)
 
     void setSineTable(std::vector<int32_t> table) { m_sine = std::move(table); }   // X:0x148000.., 32768 words
     // The voice's state words after the pass (y:1..y:A), whether it was trigged in it, the machine and its eight knobs
@@ -34,16 +34,10 @@ public:
 
 private:
     struct Start { int64_t phase; int64_t env; int32_t rampEnv; };
-    Start start(const std::array<uint32_t, 11>& y, bool trigged);
-    void keep(const std::array<uint32_t, 11>& y);
+    static Start start(const std::array<uint32_t, 11>& y, bool trigged);
     std::vector<int32_t> m_sine;
-    // the state at the end of the last pass (this pass starts there unless trigged)
-    int64_t m_phase = 0, m_env = 0;
-    int32_t m_rampEnv = 0;
-    bool m_have = false;
-    // the extra oscillators' phases (0..1), and the unison twins'
-    std::array<double, 8> m_osc{};
-    std::array<double, 8> m_blep{};
+    std::array<double, 8> m_osc{};   // the oscillators' phases (0..1) but the voice's own, and the unison twins'
+
 };
 
 } // namespace mnm::md

@@ -484,10 +484,11 @@ MdMachinePicker::MdMachinePicker()
 {
     setOpaque(true);
     setWantsKeyboardFocus(true);
-    for (int i = 0; i < kNumMachines; ++i) {   // families are contiguous in kMachines (the picker's order)
-        const auto fam = ::mnm::plugin::md::familyOf(i);
-        if (m_families.empty() || m_families.back().name != fam) m_families.push_back({fam, {}});
-        m_families.back().items.push_back(i);
+    for (int i = 0; i < kNumMachines; ++i) {   // kMachines' order, each family in one column (the machines added after
+        const auto fam = ::mnm::plugin::md::familyOf(i);   // 1.5.0 sit at the list's end: they join their family's)
+        auto f = std::find_if(m_families.begin(), m_families.end(), [&](const Family& x) { return x.name == fam; });
+        if (f == m_families.end()) { m_families.push_back({fam, {}}); f = m_families.end() - 1; }
+        f->items.push_back(i);
     }
     int col = 0;
     for (auto& f : m_families) {

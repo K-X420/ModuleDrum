@@ -4,6 +4,7 @@
 // Each pass: the targets set since the last pass go to the OS tick (which slews towards them), then whatever changed
 // is converted and sent to the DSPs, then the voices and the mix render.
 #pragma once
+#include "MdGndOsc.h"
 #include <array>
 #include <cstdint>
 #include <memory>
@@ -67,6 +68,14 @@ public:
     // The track's level in the main mix this pass: the peak of its block after its effects, volume and pan, at the
     // main's scale (x kMasterGain; 1.0 = full scale), whether it plays on the main or its own output (a meter)
     float trackPeak(int t) const { return m_trackPeak[size_t(t)]; }
+    // dev: GND-SN rebuilt on the host from its state, against the DSP's own block (the GND machines' check)
+    void setVerifyGnd(bool on) { m_verifyGnd = on; }
+    int gndMismatches() const { return m_gndMismatches; }
+    int gndChecked() const { return m_gndChecked; }
+    // dev: every pass's voice block of track t appended to *out (null: off)
+    void devCaptureVoice(int t, std::vector<int32_t>* out) { m_devTrack = t; m_devCapture = out; }
+    // The machine the voice DSP plays for a track's machine: GND-SW and GND-PU run GND-SN's voice (redrawn after)
+    static int dspMachine(int id) { return GndOsc::isHostGnd(id) ? GndOsc::kGndSn : id; }
 
 private:
     void refresh();
@@ -96,6 +105,12 @@ private:
     std::array<int32_t, 64> m_masterReturn{};
     uint32_t m_direct = 0;
     std::array<float, kTracks> m_trackPeak{};
+    std::array<GndOsc, kTracks> m_gnd{};
+    bool m_sineRead = false, m_verifyGnd = false;
+    int m_gndMismatches = 0, m_gndChecked = 0;
+    int m_devTrack = 0;
+    std::vector<int32_t>* m_devCapture = nullptr;
+    void redrawGnd();
     // per track and channel: kMasterLatency frames of history, then the block (trackOut reads from the history start)
     std::array<std::array<std::array<float, kFrames + kMasterLatency>, 2>, kTracks> m_trackOut{};
 };

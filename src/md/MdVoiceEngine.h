@@ -56,6 +56,8 @@ public:
     bool setSamples(const std::array<std::vector<float>, kSlots>& samples, const std::array<double, kSlots>& rates,
                     const std::array<int, kSlots>& loopStarts);
     bool renderPass(Block& out);         // one 32-sample block for all 16 tracks
+    // Y:0x800 + 0x40 t, words 0..10, as the last pass found them (its packet written): word 0 non-zero = a trig in it
+    const std::array<uint32_t, 11>& stateIn(int t) const { return m_stateIn[size_t(t)]; }
     bool faulted() const { return m_faulted; }
     const std::string& faultReason() const { return m_fault; }
     uint64_t lastPassInstructions() const { return m_lastInstr; }
@@ -96,6 +98,7 @@ private:
     const Firmware& m_fw;
     std::unique_ptr<dsp56k::DefaultMemoryValidator> m_validator;
     std::unique_ptr<dsp56k::Memory> m_mem;
+    std::array<std::array<uint32_t, 11>, kTracks> m_stateIn{};
     std::unique_ptr<dsp56k::PeripheralsNop> m_periphX, m_periphY;
     std::unique_ptr<dsp56k::DSP> m_dsp;
     bool m_faulted = false;

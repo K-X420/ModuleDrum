@@ -126,6 +126,25 @@ Firmware loadFirmware(const std::filesystem::path& syxPath)
         f.machines.push_back(std::move(m));
     }
     if (f.machines.empty()) throw fw::FirmwareError("no machines found in the MainOS");
+    // Beyond the OS: GND-SN's four empty knobs become three more oscillators (PTC2-4, intervals) and UNISON, and
+    // GND-SW / GND-PU play from GND-SN's voice (its handler and DSP code; MdGndOsc redraws the waveform): their first
+    // four knobs are GND-SN's, then the shape / pulse width, two more oscillators and UNISON
+    auto sn = std::find_if(f.machines.begin(), f.machines.end(), [](const Machine& m) { return m.id == 1; });
+    if (sn != f.machines.end()) {
+        static const char* const snMore[4] = {"PTC2", "PTC3", "PTC4", "UNIS"};
+        for (int k = 4; k < 8; ++k) if (sn->labels[size_t(k)].empty()) { sn->labels[size_t(k)] = snMore[k - 4]; sn->defaults[size_t(k)] = 0; }
+        const Machine base = *sn;
+        static const char* const fifth[2] = {"SHAP", "WIDT"};
+        for (int i = 0; i < 2; ++i) {
+            if (f.byId(4 + i)) continue;
+            Machine m = base;
+            m.id = 4 + i;
+            m.suffix = i == 0 ? "SW" : "PU";
+            m.labels = {base.labels[0], base.labels[1], base.labels[2], base.labels[3], fifth[i], "PTC2", "PTC3", "UNIS"};
+            for (int k = 4; k < 8; ++k) m.defaults[size_t(k)] = 0;
+            f.machines.insert(f.machines.begin() + (std::find_if(f.machines.begin(), f.machines.end(), [&](const Machine& x) { return x.id > m.id; }) - f.machines.begin()), m);
+        }
+    }
     return f;
 }
 

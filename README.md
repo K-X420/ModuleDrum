@@ -161,6 +161,10 @@ patterns along.
 | A track's own condition | C window, **Shift+wheel** anywhere (or **TCND** on the OUT panel's **XTR** tab): every trig of the track without a condition of its own plays by it (the keys show it framed, TRK). A trig set to **ALWAYS** ignores it |
 | WRAP AFTER / CHAIN AFTER | OUT panel, **XTR** tab (with XTRA on). **WRAP**: when every track starts over at step 1 together (OFF: tracks of their own lengths loop on their own; LONG / SHORT: the longest / shortest track's loop; or every 2-1024 steps). **CHAIN**: when a queued pattern takes over (PTN: at the end of the pattern, as the MD; LONG / SHORT; or every 2-256 steps) |
 | Swap two tracks | **Ctrl+Alt+Left / Right** (or MENU): the selected track trades places with its neighbour: its sound, its steps on every pattern of the kit, LFOs and groups aimed at it, its scene locks, its song mutes. The same swap again puts them back |
+| New machines | **GND-SW** (saw to triangle, SHAP) and **GND-PU** (pulse, WIDT: square to thin) play from GND-SN's own voice, so PTCH, DEC, RAMP and RDEC behave exactly as GND-SN's; each has two more oscillators (PTC2, PTC3) and UNIS. **TRX-S2**, a second analog snare (PTCH DEC NOIS NDEC POWR TUNE NTUN NTYP), is in OS 1.63 but hidden from its machine list; ModuleDrum lists it under TRX |
+| GND-SN's extra oscillators | GND-SN's four empty knobs: **PTC2 / PTC3 / PTC4** add oscillators at an interval to the first (OFF, or semitones; +7Q = seven and a quarter), **UNIS** doubles each one detuned (up to 50 cents each way). All at 0, GND-SN is the stock voice to the bit |
+| More LFO shapes | SHP1 / SHP2 have five more after the MD's six: **RLIN / REXP** (LIN / EXP rising from a trig instead of falling), **SINE**, **STEP** (an eight-step staircase) and **NTCH** (a notch once a cycle). The six stock shapes are the OS's own, word for word |
+| Slower LFOs | **Shift+wheel on SPD** (LFO page) divides the speed: 1/2 to 1/128, shown in its label (S/2 .. S128) |
 | TONAL (pitch as notes) | MENU > **TONAL Tn**: the track's pitch knob shows the note each value plays (+ = a quarter tone up), measured from the OS's own pitch laws; click the value to pick a note from the list. For the pitched machines (GND-SN, the TRX / EFM / E12 / P-I drums with a clear pitch) |
 | Clone / insert patterns | MENU > **CLONE PATTERN** (Ctrl+Shift+D): the shown pattern into the next slot, with a copy of the live kit in a free kit slot, and queued. **INSERT EMPTY PATTERN BEFORE / AFTER**: the patterns toward the nearest empty slot move one on, the songs' rows with them |
 | Page actions | **Right-click a page's title** (SYNTHESIS, EFFECTS, ROUTING, LFO, the master effects): copy, paste (onto a page with the same knobs), clear to defaults, randomise, nudge (each knob 4-8 steps). Ctrl+Alt+Z undoes it. With a step or a scene held, they set its locks |
@@ -330,6 +334,10 @@ ModuleDrum:
   track outputs, the input triggers and EXTENDED MODE.
 - Scenes and the sound pool are the plugin's own: they are saved with the set and in the Library project, not in
   `.syx` exports (a real MD has no room for them).
+- GND-SW, GND-PU, TRX-S2, GND-SN's extra oscillators, the five new LFO shapes and the LFO speed division are the
+  plugin's own: a kit using them goes into a `.syx` export as it is, but a stock Machinedrum doesn't have them (the
+  new machines don't play, GND-SN plays its one sine, the new shapes act as a triangle or stand still), and the
+  division stays in the set only.
 - It has not yet been compared side by side with the hardware.
 
 The Monomodule plugins:

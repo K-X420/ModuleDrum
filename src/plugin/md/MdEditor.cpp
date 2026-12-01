@@ -389,6 +389,7 @@ void MdEditor::swapTrack(int dir)
 // notes (60 = C3), "+" a quarter tone up. Null: the knob was not measured as pitched.
 const char* const* MdEditor::pitchNames(int machine, int knob)
 {
+    if (machine == 4 || machine == 5) machine = 1;   // GND-SW / PU: GND-SN's voice, its PTCH
     static const auto tables = [] {
         std::map<std::pair<int, int>, std::pair<std::array<std::string, 128>, std::array<const char*, 128>>> t;
         static const char* const notes[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
@@ -694,6 +695,23 @@ void MdEditor::rebuildSynPage()
         auto& p = m_synParams[size_t(k)];
         p = m_synLabels[size_t(k)].empty() ? blank() : numeric("", m ? m->defaults[size_t(k)] : 0);
         p.label = m_synLabels[size_t(k)].c_str();
+    }
+    {   // the GND machines' extra oscillators: their interval to the first (OFF, 0, +7 = seven semitones, +7Q = and a quarter tone)
+        static const auto names = [] {
+            static std::array<std::string, 128> s;
+            std::array<const char*, 128> n{};
+            for (int v = 0; v < 128; ++v) {
+                const int q = v - 64, semis = std::abs(q) / 2;
+                s[size_t(v)] = v == 0 ? "OFF" : q == 0 ? "0" : std::string(q > 0 ? "+" : "-") + (semis ? std::to_string(semis) : "") + (std::abs(q) % 2 ? "Q" : "");
+                n[size_t(v)] = s[size_t(v)].c_str();
+            }
+            return n;
+        }();
+        for (int k = 0; k < 8; ++k) {
+            const juce::String l(m_synParams[size_t(k)].label);
+            if ((id == 1 || id == 4 || id == 5) && (l == "PTC2" || l == "PTC3" || l == "PTC4"))
+                m_synParams[size_t(k)] = readout(m_synParams[size_t(k)].label, names.data(), 128, 0);
+        }
     }
     if (tonal) {   // TONAL: a pitch knob the plugin has measured shows the note each value plays (+ a quarter tone up)
         for (int k = 0; k < 8; ++k)

@@ -5,7 +5,7 @@ namespace mnm::mdnames {
 namespace {
 struct Named { int id; const char* name; };
 constexpr Named kMachines[] = {
-    {0, "GND---"}, {1, "GND-SN"}, {2, "GND-NS"}, {3, "GND-IM"},
+    {0, "GND---"}, {1, "GND-SN"}, {2, "GND-NS"}, {3, "GND-IM"}, {4, "GND-SW"}, {5, "GND-PU"},
     {16, "TRX-BD"}, {17, "TRX-SD"}, {18, "TRX-XT"}, {19, "TRX-CP"}, {20, "TRX-RS"}, {21, "TRX-CB"}, {22, "TRX-CH"},
     {23, "TRX-OH"}, {24, "TRX-CY"}, {25, "TRX-MA"}, {26, "TRX-CL"}, {27, "TRX-XC"}, {28, "TRX-B2"}, {29, "TRX-S2"},
     {32, "EFM-BD"}, {33, "EFM-SD"}, {34, "EFM-XT"}, {35, "EFM-CP"}, {36, "EFM-RS"}, {37, "EFM-CB"}, {38, "EFM-HH"}, {39, "EFM-CY"},

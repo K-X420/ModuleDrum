@@ -325,6 +325,7 @@ bool VoiceEngine::renderPass(Block& out)
     // which voices rest (see setSkipIdleVoices)
     TWord mask = 0, would = 0;
     const TWord* const my = m_mem->getMemAreaPtr(MemArea_Y);   // (internal words, read in place)
+    for (int t = 0; t < kTracks; ++t) std::copy(my + trackBase(t), my + trackBase(t) + 11, m_stateIn[size_t(t)].begin());
     m_skipped = 0;
     for (int t = 1; t < kTracks; ++t) {
         auto& r = m_rest[size_t(t)];

@@ -13,7 +13,7 @@ Engine::Engine(const Firmware& fw) : m_fw(fw)
 
 void Engine::trig(int t, int machine, int accent)
 {
-    m_voices->trig(t, machine + 1);
+    m_voices->trig(t, dspMachine(machine) + 1);
     m_cpu->lfoTrig(t);
     m_tracks[size_t(t)].trigPending = true;   // the next conversion is the trig tick's (the whole packet)
     m_tracks[size_t(t)].awaitTrig = false;
@@ -130,9 +130,12 @@ void Engine::render()
     for (int t = 0; t < kTracks; ++t) {
         const int id = m_tracks[size_t(t)].target.machine;
         if ((id >= 80 && id <= 85) || (id >= 160 && id <= 168)) listening |= 1u << t;
+        if (GndOsc::isHostGnd(id) || id == GndOsc::kGndSn) listening |= 1u << t;   // redrawn from its state: it never rests
     }
     m_voices->setListening(listening);
     m_voices->renderPass(m_block);
+    redrawGnd();
+    if (m_devCapture) m_devCapture->insert(m_devCapture->end(), m_block[size_t(m_devTrack)].begin(), m_block[size_t(m_devTrack)].end());
     m_mixer->renderBlock(m_block, m_out);
     for (int t = 0; t < kTracks; ++t) m_trackPeak[size_t(t)] = m_mixer->trackPeak(t) * kMasterGain;   // the meters
     for (int t = 0; t < kTracks; ++t) {
@@ -145,6 +148,36 @@ void Engine::render()
     }
     m_mixer->masterReturn(m_masterReturn.data());   // the main mix for the RAM recorders, next block
     m_voices->setMasterReturn(m_masterReturn.data());
+}
+
+void Engine::redrawGnd()
+{
+    for (int t = 0; t < kTracks; ++t) {
+        const auto& st = m_tracks[size_t(t)];
+        const int id = st.target.machine;
+        if (id != GndOsc::kGndSn && !GndOsc::isHostGnd(id)) continue;
+        std::array<int, 8> raw{};
+        for (int k = 0; k < 8; ++k) raw[size_t(k)] = m_cpu->liveParam(t, k);
+        const bool extras = GndOsc::isHostGnd(id) || GndOsc::snExtras(raw);
+        if (!extras && !m_verifyGnd) continue;
+        if (!m_sineRead) {   // GND-SN's sine table, X:0x148000.. (written at the voice DSP's boot)
+            std::vector<int32_t> sine(32768);
+            for (uint32_t i = 0; i < 32768; ++i) sine[i] = int32_t(m_voices->peek(1, 0x148000 + i));
+            for (auto& g : m_gnd) g.setSineTable(sine);
+            m_sineRead = true;
+        }
+        const auto& y = m_voices->stateIn(t);
+        const bool trigged = y[0] != 0;
+        auto& out = m_block[size_t(t)];
+        if (!extras) {
+            int32_t mine[GndOsc::kFrames];
+            m_gnd[size_t(t)].renderStockSine(y, trigged, mine);
+            ++m_gndChecked;
+            if (!std::equal(mine, mine + GndOsc::kFrames, out.begin())) ++m_gndMismatches;
+            continue;
+        }
+        m_gnd[size_t(t)].render(id, y, trigged, raw, out.data());
+    }
 }
 
 } // namespace mnm::md

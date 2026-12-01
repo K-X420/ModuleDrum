@@ -91,6 +91,7 @@ int main(int argc, char** argv)
     if (const char* v = std::getenv("MD_TONALSCAN")) return test::mdTonalScan(env, v);
     if (const char* v = std::getenv("MD_EDITX_TEST")) return test::mdEditXTest(env, v);
     if (const char* v = std::getenv("MD_LFOX_TEST")) return test::mdLfoXTest(env, v);
+    if (const char* v = std::getenv("MD_GNDX_TEST")) return test::mdGndXTest(env, v);
     if (const char* v = std::getenv("MD_TOOLS_TEST")) return test::mdToolsTest(env, v);
     if (const char* v = std::getenv("MD_BENCH")) return test::mdBench(env, v);
     if (const char* v = std::getenv("MD_DEMO")) return test::mdDemo(env, v);
@@ -379,6 +380,11 @@ int main(int argc, char** argv)
         if (const char* m = std::getenv("MD_UI_MACHINE"))   // track 1's machine for the snapshot (an MD machine ID)
             if (auto* pp = proc.apvts.getParameter(machineId(0))) { pp->setValueNotifyingHost(pp->convertTo0to1(float(machineIndexOf(std::atoi(m))))); proc.syncMachineSideEffects(); }
         if (std::getenv("MD_UI_TONAL")) if (auto* pp = proc.apvts.getParameter(tonalId(0))) pp->setValueNotifyingHost(1.0f);   // dev: T1 TONAL
+        if (const char* kv = std::getenv("MD_UI_KNOBS"))   // dev: T1's SYNTHESIS knobs "k:v,k:v" (k 0..7)
+            for (const auto& item : juce::StringArray::fromTokens(kv, ",", "")) {
+                const int k = item.upToFirstOccurrenceOf(":", false, false).getIntValue(), v = item.fromFirstOccurrenceOf(":", false, false).getIntValue();
+                if (auto* pp = proc.apvts.getParameter(knobId(0, k))) pp->setValueNotifyingHost(pp->convertTo0to1(float(v)));
+            }
         if (const char* lv = std::getenv("MD_UI_LFO")) {   // dev: T1's LFO shapes "s1,s2,div" (e.g. 8,10,3: SINE, NOTCH, 1/8)
             int a = 0, b = 0, c = 0;
             std::sscanf(lv, "%d,%d,%d", &a, &b, &c);

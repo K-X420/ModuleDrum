@@ -38,7 +38,7 @@ inline const char* familyBlurb(const char* family)
 
 struct Machine { int id; const char* text; };
 inline constexpr Machine kMachines[] = {
-    {0, "EMPTY TRACK"}, {1, "SINE WAVE"}, {2, "WHITE NOISE"}, {3, "IMPULSE"},
+    {0, "EMPTY TRACK"}, {1, "SINE WAVES"}, {2, "WHITE NOISE"}, {3, "IMPULSE"}, {4, "SAW / TRIANGLE WAVES"}, {5, "PULSE WAVES"},
     {16, "ANALOG BASS DRUM"}, {17, "ANALOG SNARE"}, {18, "ANALOG TOM"}, {19, "ANALOG CLAP"}, {20, "ANALOG RIMSHOT"},
     {21, "ANALOG COWBELL"}, {22, "CLOSED HI-HAT"}, {23, "OPEN HI-HAT"}, {24, "ANALOG CYMBAL"}, {25, "MARACAS"},
     {26, "CLAVES"}, {27, "CONGAS"}, {28, "SECOND BASS DRUM"}, {29, "SECOND ANALOG SNARE"},

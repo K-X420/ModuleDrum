@@ -7,6 +7,8 @@ namespace mnm::md {
 namespace {
 inline int64_t s24(uint32_t w) { w &= 0xFFFFFF; return (w & 0x800000) ? int64_t(w) - 0x1000000 : int64_t(w); }
 inline int64_t u24(uint32_t w) { return int64_t(w & 0xFFFFFF); }
+// a knob's value 0..127 from its live raw word (the slews stop a few steps short of a value << 7: rounded)
+inline int knob(int raw) { return std::min(127, (raw + 64) >> 7); }
 constexpr int64_t kAccMax = (int64_t(1) << 47) - 1, kAccMin = -(int64_t(1) << 47);
 // a 56-bit accumulator moved to a 24-bit word: limited to the 48-bit range, then its top 24 bits
 inline int32_t limited(int64_t acc) { acc = std::clamp(acc, kAccMin, kAccMax); return int32_t(acc >> 24); }
@@ -43,7 +45,7 @@ void GndOsc::renderStockSine(const std::array<uint32_t, 11>& y, bool trigged, in
         phase = (whole << 24) | (phase & 0xFFFFFF);
         const int64_t sample = m_sine.empty() ? 0 : (s24(uint32_t(m_sine[size_t(whole)])) >> 2);
         phase += inc;
-        out[i] = limited(times48(sample, env)) & 0xFFFFFF;
+        out[i] = limited(times48(sample, env));
         const int64_t b = ((decay * u24(uint32_t(env)) * 2) >> 24) + decay * s24(uint32_t(env >> 24)) * 2;
         env = b & ((int64_t(1) << 48) - 1);
     }
@@ -61,14 +63,14 @@ void GndOsc::render(int machine, const std::array<uint32_t, 11>& y, bool trigged
     double ratio[4] = {1.0, 0, 0, 0};
     int n = 1;
     for (int k = sn ? 4 : 5; k < 7; ++k) {
-        const int v = raw[size_t(k)] >> 7;
+        const int v = knob(raw[size_t(k)]);
         if (v > 0) ratio[n++] = std::pow(2.0, (v - 64) / 24.0);
     }
-    const int unis = raw[7] >> 7;
+    const int unis = knob(raw[7]);
     const double cents = unis * 50.0 / 127.0;
     const int voices = unis > 0 ? 2 * n : n;
     if (trigged) { m_osc.fill(0.0); for (int v = 0; v < 8; ++v) m_osc[size_t(v)] = v >= n ? 0.37 * (v - n + 1) : 0.0; }
-    const double shape = (raw[4] >> 7) / 127.0;   // GND-SW: saw .. triangle; GND-PU: the pulse width, 50% .. 2%
+    const double shape = knob(raw[4]) / 127.0;   // GND-SW: saw .. triangle; GND-PU: the pulse width, 50% .. 2%
     const double duty = 0.5 - 0.48 * shape;
     int64_t phase = s.phase, env = s.env;
     const int64_t decay = s24(y[2]);
@@ -102,7 +104,7 @@ void GndOsc::render(int machine, const std::array<uint32_t, 11>& y, bool trigged
         }
         const int64_t sample = int64_t(std::lround(acc / voices * double(0x1FFFFF)));
         phase += inc;
-        out[i] = limited(times48(sample, env)) & 0xFFFFFF;
+        out[i] = limited(times48(sample, env));
         const int64_t b = ((decay * u24(uint32_t(env)) * 2) >> 24) + decay * s24(uint32_t(env >> 24)) * 2;
         env = b & ((int64_t(1) << 48) - 1);
     }
