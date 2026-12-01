@@ -1,5 +1,6 @@
 #include "MdFirmware.h"
 #include <algorithm>
+#include <cstring>
 
 namespace mnm::md {
 
@@ -68,6 +69,10 @@ fw::DspImage parseRecords(const std::vector<uint8_t>& sec)
 
 constexpr uint32_t kDescriptorEmpty = 0x24EF54;
 constexpr uint32_t kIdTable = 0x252092;
+// Machines OS 1.63 carries whole (descriptor, knob handler, DSP code) but leaves out of the ID table, so the MD never
+// offers them: TRX-S2, a second analog snare. Listed in the table when the OS has the descriptor where 1.63 keeps it.
+struct HiddenMachine { int id; uint32_t descriptor; const char* name; };
+constexpr HiddenMachine kHidden[] = {{29, 0x24F50A, "TRXS2"}};
 
 } // namespace
 
@@ -88,10 +93,18 @@ Firmware loadFirmware(const std::filesystem::path& syxPath)
     f.voiceDsp = parseRecords(c.sections[1].data);
     f.mixDsp = parseRecords(c.sections[2].data);
 
-    const auto& os = f.mainOs;
+    auto& os = f.mainOs;
     auto inOs = [&](uint32_t a, uint32_t n) { return a >= kMainOsBase && a - kMainOsBase + n <= os.size(); };
     auto be32 = [&](uint32_t a) { const uint8_t* p = &os[a - kMainOsBase]; return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | p[3]; };
     if (!inOs(kIdTable, 192 * 4)) throw fw::FirmwareError("MainOS too small for the machine table (not OS 1.63?)");
+    for (const auto& h : kHidden) {
+        const uint32_t slot = kIdTable + 4 * uint32_t(h.id);
+        if (be32(slot) != kDescriptorEmpty || !inOs(h.descriptor, 86)) continue;
+        const uint8_t* r = &f.mainOs[h.descriptor - kMainOsBase];
+        if (r[4] != h.id || std::memcmp(r + 5, h.name, 5) != 0) continue;
+        uint8_t* e = &f.mainOs[slot - kMainOsBase];
+        for (int k = 0; k < 4; ++k) e[k] = uint8_t(h.descriptor >> (24 - 8 * k));
+    }
     for (int id = 1; id < 192; ++id) {
         const uint32_t d = be32(kIdTable + 4 * uint32_t(id));
         if (d == kDescriptorEmpty || !inOs(d, 86)) continue;

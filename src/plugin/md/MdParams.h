@@ -46,6 +46,8 @@ constexpr MachineEntry kMachines[] = {
     {103, "MID-08"}, {104, "MID-09"}, {105, "MID-10"}, {106, "MID-11"}, {107, "MID-12"}, {108, "MID-13"}, {109, "MID-14"},
     {110, "MID-15"}, {111, "MID-16"},
     {112, "CTR-AL"}, {113, "CTR-8P"}, {120, "CTR-RE"}, {121, "CTR-GB"}, {122, "CTR-EQ"}, {123, "CTR-DX"},
+    // added after 1.5.0, kept at the end so saved MACHINE choices keep their index: the OS's hidden TRX-S2
+    {29, "TRX-S2"},
 };
 using mnm::md::isMidMachine;
 using mnm::md::isCtrMachine;
