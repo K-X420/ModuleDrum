@@ -90,6 +90,7 @@ int main(int argc, char** argv)
     if (const char* v = std::getenv("MD_SEQX_TEST")) return test::mdSeqXTest(env, v);
     if (const char* v = std::getenv("MD_TONALSCAN")) return test::mdTonalScan(env, v);
     if (const char* v = std::getenv("MD_EDITX_TEST")) return test::mdEditXTest(env, v);
+    if (const char* v = std::getenv("MD_LFOX_TEST")) return test::mdLfoXTest(env, v);
     if (const char* v = std::getenv("MD_TOOLS_TEST")) return test::mdToolsTest(env, v);
     if (const char* v = std::getenv("MD_BENCH")) return test::mdBench(env, v);
     if (const char* v = std::getenv("MD_DEMO")) return test::mdDemo(env, v);
@@ -378,6 +379,12 @@ int main(int argc, char** argv)
         if (const char* m = std::getenv("MD_UI_MACHINE"))   // track 1's machine for the snapshot (an MD machine ID)
             if (auto* pp = proc.apvts.getParameter(machineId(0))) { pp->setValueNotifyingHost(pp->convertTo0to1(float(machineIndexOf(std::atoi(m))))); proc.syncMachineSideEffects(); }
         if (std::getenv("MD_UI_TONAL")) if (auto* pp = proc.apvts.getParameter(tonalId(0))) pp->setValueNotifyingHost(1.0f);   // dev: T1 TONAL
+        if (const char* lv = std::getenv("MD_UI_LFO")) {   // dev: T1's LFO shapes "s1,s2,div" (e.g. 8,10,3: SINE, NOTCH, 1/8)
+            int a = 0, b = 0, c = 0;
+            std::sscanf(lv, "%d,%d,%d", &a, &b, &c);
+            auto put = [&](const juce::String& id, int v) { if (auto* pp = proc.apvts.getParameter(id)) pp->setValueNotifyingHost(pp->convertTo0to1(float(v))); };
+            put(lfoId(0, 2), a); put(lfoId(0, 3), b); put(lfoDivId(0), c);
+        }
         std::unique_ptr<juce::AudioProcessorEditor> ed(proc.createEditor());
         if (auto* med = dynamic_cast<MdEditor*>(ed.get())) {
             med->refresh();

@@ -202,11 +202,12 @@ void MdProcessor::refreshParameters()
         auto& p = e.params;
         for (int k = 0; k < 24; ++k) p[size_t(k)] = uint8_t(sceneMix(sceneSlotOf(t, k), seqParam(t, k)));
         e.level = ok ? uint8_t(juce::jlimit(0, 127, int(ok->levels[t]))) : val(tr.mix[13]);
-        static const int lfoMax[5] = {15, 23, 5, 5, 2};
+        static const int lfoMax[5] = {15, 23, kLfoShapeCount - 1, kLfoShapeCount - 1, 2};
         for (int k = 0; k < 5; ++k) e.lfoConfig[size_t(k)] = ok ? uint8_t(juce::jlimit(0, lfoMax[k], int(ok->lfos[t][k]))) : val(tr.lfo[k]);
         if (const auto* sl = soundLocked(t))   // a sound lock's LFO (one aimed at its own track follows the sound here)
             for (int k = 0; k < 5; ++k)
                 e.lfoConfig[size_t(k)] = uint8_t(juce::jlimit(0, lfoMax[k], k == 0 && sl->lfo[0] == sl->track ? t : int(sl->lfo[k])));
+        e.lfoDiv = uint8_t(juce::jlimit(0, 7, int(std::lround(apvts.getRawParameterValue(lfoDivId(t))->load()))));
         e.route = juce::jlimit(0, kNumRoutes - 1, int(std::lround(tr.route->load())));
         e.muteGroup = muteGroupOf(t);
         if (isMidMachine(e.machine)) {   // no voice; the parameters stay (the OS's LFOs move them: midStream)

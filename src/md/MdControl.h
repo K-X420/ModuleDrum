@@ -56,6 +56,12 @@ public:
     void setLfo(int track, const uint8_t* lfo36);       // the whole struct (kit load)
     void setLfoConfig(int track, const uint8_t* first5); // dest track, dest param, shape 1, shape 2, type (state kept)
     void lfoTrig(int track);                             // what a trig does to the track's LFO
+    // Beyond the MD: the track LFO's speed divided by 2^div (0 = as the OS, .. 7 = 1/128), and the shapes past the
+    // OS's six (kLfoShapes): 6 REV-LIN, 7 REV-EXP, 8 SINE, 9 STEP, 10 NOTCH. Both need the native LFO update.
+    static constexpr int kLfoShapes = 11;
+    int32_t lfoPhase(int track) const { const uint8_t* l = sram(0x1000F8C + 36 * uint32_t(track & 15)) + 0x20; return int32_t((uint32_t(l[0]) << 24) | (uint32_t(l[1]) << 16) | (uint32_t(l[2]) << 8) | l[3]); }
+    int32_t lfoValue(int track, int shape) const { const uint8_t* l = sram(0x1000F8C + 36 * uint32_t(track & 15)) + 0x10 + 4 * (shape & 1); return int32_t((uint32_t(l[0]) << 24) | (uint32_t(l[1]) << 16) | (uint32_t(l[2]) << 8) | l[3]); }
+    void setLfoDivision(int track, int div) { if (track >= 0 && track < 16) m_lfoDiv[track] = div < 0 ? 0 : div > 7 ? 7 : div; }
     bool tick(bool lfoUpdate);
     // The tick's three every-block routines (the slews and the LFOs' sum) are done here in C++, word for word what the
     // OS's code does (MainOS 0x262592, 0x2625D4, 0x262626), not through the interpreter: it took a quarter of the
@@ -92,6 +98,12 @@ private:
     bool tickRoutines(bool native);   // the slews and the LFOs' sum, one way or the other
     void slewLongs(uint32_t liveAddr, uint32_t targetAddr, int longs);
     bool applyLfosNative();           // false: a destination outside the tracks (the interpreter does it then)
+    // MainOS 0x26237C (with 0x204C94 and its shape table 0x2523EE) in C++: the LFOs' phases and shapes, every 4th block
+    void updateLfosNative();
+    bool lfosNeedNative() const;      // a new shape or a division somewhere (the OS's code cannot do those)
+    int m_lfoDiv[16] = {};
+    uint32_t m_lfoAcc[16] = {};       // the divided phase's remainder
+    int32_t m_lfoEnv[16][2] = {};     // REV-LIN / REV-EXP: the envelope they turn upside down
 };
 
 } // namespace mnm::md

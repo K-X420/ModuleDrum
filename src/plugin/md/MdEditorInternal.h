@@ -49,9 +49,12 @@ constexpr spec::Param toggle(const char* label, const char* const* names, int de
 constexpr spec::Param blank() { return {"", spec::Display::Blank, false, 0, 127, 128, spec::Icons::None, nullptr}; }
 
 inline constexpr const char* kTrackNames[kTracks] = {"T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12", "T13", "T14", "T15", "T16"};
-// The LFO shapes (manual: triangle, saw, square, linear decay, exponential decay, random; SHP2 = the inverted ones)
-inline constexpr const char* kShape1Names[6] = {"TRI", "SAW", "SQR", "LIN", "EXP", "RND"};
-inline constexpr const char* kShape2Names[6] = {"ITRI", "ISAW", "ISQR", "ILIN", "IEXP", "IRND"};
+// The LFO shapes (manual: triangle, saw, square, linear decay, exponential decay, random; SHP2 = the inverted ones),
+// then ours: the envelopes rising instead of decaying, a sine, an eight-step staircase, a notch
+inline constexpr const char* kShape1Names[kLfoShapeCount] = {"TRI", "SAW", "SQR", "LIN", "EXP", "RND", "RLIN", "REXP", "SINE", "STEP", "NTCH"};
+inline constexpr const char* kShape2Names[kLfoShapeCount] = {"ITRI", "ISAW", "ISQR", "ILIN", "IEXP", "IRND", "IRLN", "IREX", "ISIN", "ISTP", "INTC"};
+// SPD's label with a division (Shift + wheel on it)
+inline constexpr const char* kLfoDivLabels[8] = {"SPD", "S/2", "S/4", "S/8", "S/16", "S/32", "S/64", "S128"};
 constexpr spec::Param withIcons(spec::Param p, spec::Icons i) { p.icons = i; return p; }
 inline constexpr const char* kVelNames[2] = {"VOLUME", "ACCENT"};
 
@@ -60,8 +63,8 @@ inline const spec::Param kFxParams[8] = {numeric("AMD", 0), numeric("AMF", 0), n
 inline const spec::Param kRoutingParams[8] = {numeric("DIST", 0), numeric("VOL", 100), bipolar("PAN"), numeric("DEL", 0),
                                        numeric("REV", 0), readout("OUT", kRouteNames, kNumRoutes, kNumRoutes - 1), readout("TRGG", kGroupNames, 17), readout("MUTG", kGroupNames, 17)};
 inline const spec::Param kLfoParams[8] = {readout("TRK", kTrackNames, kTracks), withIcons(readout("PARAM", kLfoParamNames, 24), spec::Icons::MdLfoParam),
-                                   withIcons(readout("SHP1", kShape1Names, 6), spec::Icons::MdWave1),
-                                   withIcons(readout("SHP2", kShape2Names, 6), spec::Icons::MdWave2), readout("TYPE", kLfoTypes, 3), numeric("SPD", 64), numeric("DEP", 0), numeric("MIX", 0)};
+                                   withIcons(readout("SHP1", kShape1Names, kLfoShapeCount), spec::Icons::MdWave1),
+                                   withIcons(readout("SHP2", kShape2Names, kLfoShapeCount), spec::Icons::MdWave2), readout("TYPE", kLfoTypes, 3), numeric("SPD", 64), numeric("DEP", 0), numeric("MIX", 0)};
 inline constexpr const char* kSeqNames[2] = {"OFF", "ON"};
 inline constexpr const char* kModeNames[2] = {"PATTERN", "SONG"};
 inline constexpr const char* kExtNames[2] = {"CLASSIC", "EXTENDED"};
@@ -130,7 +133,7 @@ inline juce::String knobTip(const juce::String& label, int page, const juce::Str
         {"OUT", "Output: MAIN, or A-F (no master effects there)"}, {"TRGG", "Trig group: a trig here also trigs that track"},
         {"MUTG", "Mute group: a trig here silences that track"}, {"TRK", "The track the LFO moves"}, {"PARAM", "The parameter the LFO moves"},
         {"SHP1", "LFO shape"}, {"SHP2", "Second LFO shape (inverted)"}, {"TYPE", "FREE runs on, TRIG restarts each trig, HOLD holds each trig"},
-        {"SPD", "LFO speed (tempo synced)"}, {"DEP", "LFO depth"}, {"MIX", "Blend SHP1 to SHP2"}, {"DVOL", "Delay into the reverb"},
+        {"SPD", "LFO speed (tempo synced). Shift+wheel: divide it, 1/2 to 1/128"}, {"DEP", "LFO depth"}, {"MIX", "Blend SHP1 to SHP2"}, {"DVOL", "Delay into the reverb"},
         {"PRED", "Pre-delay"}, {"DEC", "Decay"}, {"DAMP", "Damping"}, {"HP", "High-pass"}, {"LP", "Low-pass"}, {"GATE", "Gate (127 = open)"},
         {"LEV", "Output level"}, {"TIME", "Delay time (tempo synced)"}, {"FB", "Feedback"}, {"MOD", "Modulation depth"}, {"MFRQ", "Modulation rate"},
     };

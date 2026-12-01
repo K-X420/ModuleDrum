@@ -1,4 +1,7 @@
 #include "MdControl.h"
+#include <array>
+#include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include "MdFirmware.h"
@@ -281,6 +284,128 @@ bool ControlCpu::applyLfosNative()
     return true;
 }
 
+// ---- the LFOs' phases and shapes (MainOS 0x26237C) -----------------------------------------------------------
+// Per track t, the kit's LFO struct at kLfos + 36 t: +0 dest track, +1 dest param, +2 shape 1, +3 shape 2, +4 type
+// (bit 0 TRIG restarts the phase, bit 1 HOLD keeps the last value until a trig), +5 the trig flag, +6/+7 RND's last
+// step per shape, +8/+C each shape's value, +10/+14 the values the LFO sum uses (copied from +8/+C), +18/+1C RND's
+// two-term sum, +20 the phase (0..0x7FFF). The OS updates every LFO every 4th block.
+namespace {
+constexpr uint32_t kLfoIncScratch = 0x265456;   // MainOS RAM: the OS keeps the phase increment here
+inline int32_t mul32(int32_t a, int32_t b) { return int32_t(uint32_t(int64_t(a) * int64_t(b))); }
+int32_t sineOf(uint32_t phase)
+{
+    static const auto table = [] {
+        std::array<int16_t, 1024> t{};
+        for (int i = 0; i < 1024; ++i) t[size_t(i)] = int16_t(std::lround(std::sin(6.283185307179586 * i / 1024.0) * 16384.0 * 0.99994));
+        return t;
+    }();
+    return table[(phase >> 5) & 1023];
+}
+}
+
+bool ControlCpu::lfosNeedNative() const
+{
+    for (int t = 0; t < 16; ++t) {
+        const uint8_t* l = sram(kLfos + 36 * uint32_t(t));
+        if (m_lfoDiv[t] != 0 || (l[2] >= 6 && l[2] < kLfoShapes) || (l[3] >= 6 && l[3] < kLfoShapes)) return true;
+    }
+    return false;
+}
+
+void ControlCpu::updateLfosNative()
+{
+    const int32_t rate = int32_t(m_tempo);   // the tempo (BPM x 24), which the OS reads at 0x100150C
+    for (int t = 0; t < 16; ++t) {
+        uint8_t* l = sram(kLfos + 36 * uint32_t(t));
+        // the increment, from the track's LFO speed word (0x26239A..0x262408)
+        const int32_t spd = int32_t(be16(sram(kLive) + 48 * t + 42));
+        int32_t inc;
+        if (spd <= 0x1FFF) {
+            inc = (mul32((spd << 4) + 0x10, rate) + 0x3C8FE) / 0x791FD;
+        } else {
+            int32_t v = mul32(spd, spd) >> 13;
+            v = mul32(v, spd);
+            if (v < 0) v += 0x1FFFF;
+            v >>= 17;
+            v = mul32(v, spd) >> 10;
+            inc = mul32(v, rate) / 0x4099;
+        }
+        if (m_lfoDiv[t] > 0) {   // a slower LFO: whole steps of inc / 2^div, the remainder carried
+            m_lfoAcc[t] += uint32_t(inc);
+            inc = int32_t(m_lfoAcc[t] >> m_lfoDiv[t]);
+            m_lfoAcc[t] &= (1u << m_lfoDiv[t]) - 1u;
+        }
+        putBe32(m_ram.data() + kLfoIncScratch, uint32_t(inc));
+        putBe32(l + 0x20, (be32(l + 0x20) + uint32_t(inc)) & 0x7FFF);
+        // 0x204C94: a trig on a TRIG-type LFO restarts its phase; each shape is evaluated; the values are taken
+        // unless the LFO HOLDs and was not trigged
+        const bool trig = l[5] != 0;
+        if ((l[4] & 1) && trig) putBe32(l + 0x20, 0);
+        const int32_t phase = int32_t(be32(l + 0x20));
+        for (int w = 0; w < 2; ++w) {
+            const int shape = l[2 + w];
+            uint8_t* out = l + 8 + 4 * w;
+            switch (shape) {
+            case 0:   // TRI 0x204D78
+                putBe32(out, uint32_t(phase <= 0x1FFF ? 2 * phase : phase <= 0x5FFF ? 0x8000 - 2 * phase : 2 * phase - 0x10000));
+                break;
+            case 1:   // SAW 0x204E0A (falling)
+                putBe32(out, uint32_t((phase <= 0x3FFF ? 0x4000 : 0xC000) - 2 * phase));
+                break;
+            case 2:   // SQR 0x204E7A
+                putBe32(out, uint32_t(phase <= 0x3FFF ? 0x4000 : -0x4000));
+                break;
+            case 3: case 4:   // LIN / EXP 0x204EDA / 0x204F06: full on a trig, decaying after (below)
+                if (trig) putBe32(out, 0x4000);
+                break;
+            case 5: {   // RND 0x204F32: a new value from the two-term sum on each eighth of the cycle (or a trig)
+                const int32_t step = phase >> 12;
+                bool next = false;
+                if ((l[4] & 1) && trig) { l[6 + w] = uint8_t(step); next = true; }
+                else if (int8_t(l[6 + w]) != int8_t(step)) { l[6 + w] = uint8_t(step); next = true; }
+                if (next) {
+                    const uint32_t s = be32(l + 0x18) + be32(l + 0x1C);
+                    putBe32(out, uint32_t(int32_t(s & 0x3FFF) - 0x2000));
+                    putBe32(l + 0x1C, be32(l + 0x18));
+                    putBe32(l + 0x18, s);
+                }
+                break;
+            }
+            case 6: case 7:   // REV-LIN / REV-EXP: LIN / EXP upside down, rising from 0 on a trig to full
+                if (trig) m_lfoEnv[t][w] = 0x4000;
+                putBe32(out, uint32_t(0x4000 - m_lfoEnv[t][w]));
+                break;
+            case 8:   // SINE, in phase with TRI
+                putBe32(out, uint32_t(sineOf(uint32_t(phase))));
+                break;
+            case 9:   // STEP: a rising staircase of eight steps
+                putBe32(out, uint32_t(-0x4000 + (phase >> 12) * 0x8000 / 7));
+                break;
+            case 10: {   // NOTCH: full, but for a V down to the bottom in the first eighth of the cycle
+                const int32_t d = phase < 0x1000 ? -0x4000 + std::abs(phase - 0x800) * 16 : 0x4000;
+                putBe32(out, uint32_t(d));
+                break;
+            }
+            default:   // as the OS: past its table, the value stays
+                break;
+            }
+        }
+        if (trig) { std::memcpy(l + 0x10, l + 8, 8); l[5] = 0; }
+        else if (!(l[4] & 2)) std::memcpy(l + 0x10, l + 8, 8);
+        // the envelopes decay (0x26242C..0x2624BA)
+        for (int w = 0; w < 2; ++w) {
+            const int shape = l[2 + w];
+            auto decay = [&](int32_t v, bool exp) {
+                if (v == 0) return v;
+                v = exp ? mul32(0x8000 - (inc >> 1), v) >> 15 : v - (inc >> 3);
+                return v < 0 ? 0 : v;
+            };
+            if (shape == 3 || shape == 4) putBe32(l + 8 + 4 * w, uint32_t(decay(int32_t(be32(l + 8 + 4 * w)), shape == 4)));
+            if (shape == 6 || shape == 7) m_lfoEnv[t][w] = decay(m_lfoEnv[t][w], shape == 7);
+        }
+    }
+}
+
 bool ControlCpu::tickRoutines(bool native)
 {
     bool ok = true;
@@ -300,7 +425,24 @@ bool ControlCpu::tickRoutines(bool native)
 bool ControlCpu::tick(bool lfoUpdate)
 {
     bool ok = true;
-    if (lfoUpdate) { std::lock_guard<std::mutex> lock(g_cpuLock); ok = call(kFnLfoUpdate); m_tickCycles[0] = m_lastCycles; }
+    if (lfoUpdate) {
+        if (m_verifyTick) {   // the OS's update and this one from the same state: the same LFO structs and increment
+            const std::vector<uint8_t> before(sram(kLfos), sram(kLfos) + 16 * 36);
+            uint8_t inc[4]; std::memcpy(inc, m_ram.data() + kLfoIncScratch, 4);
+            { std::lock_guard<std::mutex> lock(g_cpuLock); ok = call(kFnLfoUpdate); }
+            const std::vector<uint8_t> os(sram(kLfos), sram(kLfos) + 16 * 36);
+            uint8_t osInc[4]; std::memcpy(osInc, m_ram.data() + kLfoIncScratch, 4);
+            std::memcpy(sram(kLfos), before.data(), before.size());
+            std::memcpy(m_ram.data() + kLfoIncScratch, inc, 4);
+            updateLfosNative();
+            if (!lfosNeedNative() && (std::memcmp(os.data(), sram(kLfos), os.size()) != 0 || std::memcmp(osInc, m_ram.data() + kLfoIncScratch, 4) != 0))
+                ++m_tickMismatches;
+        } else if (m_interpretTick && !lfosNeedNative()) {
+            std::lock_guard<std::mutex> lock(g_cpuLock); ok = call(kFnLfoUpdate); m_tickCycles[0] = m_lastCycles;
+        } else {
+            updateLfosNative();
+        }
+    }
     if (m_verifyTick) {   // both ways from the same state: the same SRAM (but the OS routine's register scratch) and saved words
         const std::vector<uint8_t> before(sram(kSramBase), sram(kSramBase) + kSramSize);
         ok = tickRoutines(false) && ok;

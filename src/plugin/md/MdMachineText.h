@@ -5,6 +5,7 @@
 // envelopes, INP-FA/FB are filter followers); family words from its intros (EFM = Elektron's "Enhanced Feedback
 // Modulation", P-I = "physically informed", TRX "inspired by classic analogue drum machine synthesis").
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -111,6 +112,38 @@ inline void readRomBadges(const std::vector<uint8_t>& os, uint32_t base)
     }
 }
 
+// The five LFO shapes beyond the MD's (REV-LIN REV-EXP SINE STEP NOTCH): icons in the OS's 17x9 style, drawn from
+// the shapes (a line one pixel wide, the vertical jumps joined), SHP2's upside down; extIcons slots 6..10
+inline void addNewLfoIcons()
+{
+    static std::array<std::array<uint64_t, 16>, 10> rows{};
+    static std::array<mnm::uispec::Bitmap, 10> bms{};
+    auto level = [](int shape, double x) {   // x 0..1 across the icon -> -1..1
+        switch (shape) {
+        case 0: return -1.0 + 2.0 * (1.0 - std::pow(1.0 - x, 1.0));            // REV-LIN: rising
+        case 1: return -1.0 + 2.0 * (1.0 - std::exp(-4.0 * x));                // REV-EXP: rising, fast then slow
+        case 2: return std::sin(6.283185307179586 * x);                         // SINE
+        case 3: return -1.0 + 2.0 * std::floor(std::min(x, 0.999) * 8.0) / 7.0; // STEP
+        default: return x < 0.25 ? -1.0 + std::abs(x - 0.125) * 16.0 : 1.0;    // NOTCH
+        }
+    };
+    for (int s = 0; s < 5; ++s)
+        for (int inv = 0; inv < 2; ++inv) {
+            auto& r = rows[size_t(2 * s + inv)];
+            int last = -1;
+            for (int c = 0; c < 17; ++c) {
+                const double v = std::clamp(level(s, c / 16.0), -1.0, 1.0);
+                int y = int(std::lround((1.0 - v) * 4.0));   // 0 top .. 8 bottom
+                if (inv) y = 8 - y;
+                const int from = last < 0 ? y : std::min(last, y), to = last < 0 ? y : std::max(last, y);
+                for (int yy = from; yy <= to; ++yy) r[size_t(yy)] |= uint64_t(1) << (63 - c);
+                last = y;
+            }
+            bms[size_t(2 * s + inv)] = mnm::uispec::Bitmap{17, 9, r.data()};
+            mnm::uispec::extIcons()[size_t(inv)][size_t(6 + s)] = &bms[size_t(2 * s + inv)];
+        }
+}
+
 // The LFO wave icons (17x9, the OS's table of 12: SHP1's TRI SAW SQR LIN EXP RND, then SHP2's inverted ones), found as
 // 12 icon descriptors' pointers back to back; handed to the cells through uispec::extIcons()
 inline void readMdLfoIcons(const std::vector<uint8_t>& os, uint32_t base)
@@ -140,6 +173,7 @@ inline void readMdLfoIcons(const std::vector<uint8_t>& os, uint32_t base)
             bms[size_t(i)] = mnm::uispec::Bitmap{17, 9, rows[size_t(i)].data()};
             mnm::uispec::extIcons()[size_t(i / 6)][size_t(i % 6)] = &bms[size_t(i)];
         }
+        addNewLfoIcons();
         done.store(true);
         return;
     }

@@ -100,6 +100,14 @@ MdEditor::MdEditor(MdProcessor& p)
         pg->pageActions = true;
         pg->onPageAction = [this](int) { m_kitUndo = {true, m_proc.captureMdKit(), m_proc.loadedKitKey(), m_proc.kitName()}; };
     }
+    // LFO SPD: Shift + the wheel divides the speed (1/2 .. 1/128), shown in its label (the CTR pages' SPD too)
+    auto lfoDiv = [this] { return juce::jlimit(0, 7, int(std::lround(m_proc.apvts.getRawParameterValue(lfoDivId(m_track))->load()))); };
+    m_lfo.labelFor = [lfoDiv](int k) -> const char* { const int d = lfoDiv(); return k == 5 && d > 0 ? kLfoDivLabels[d] : nullptr; };
+    m_lfo.onShiftWheel = [this, lfoDiv](int k, int steps) {
+        if (k != 5) return false;
+        if (auto* a = m_proc.apvts.getParameter(lfoDivId(m_track))) a->setValueNotifyingHost(a->convertTo0to1(float(juce::jlimit(0, 7, lfoDiv() - steps))));
+        return true;
+    };
     wireSamplePanel(); wirePoolPanel();
     addChildComponent(m_midiPanel);
     wireMidiPanel();

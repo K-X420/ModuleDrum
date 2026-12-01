@@ -42,6 +42,12 @@ void KnobCell::mouseUp(const juce::MouseEvent& e)
 
 void KnobCell::mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
 {
+    if (e.mods.isShiftDown() && onShiftWheel) {   // (some systems turn Shift + wheel into a sideways scroll)
+        const float d = (std::abs(w.deltaY) >= std::abs(w.deltaX) ? w.deltaY : -w.deltaX) * (w.isReversed ? -1.0f : 1.0f);
+        const auto now = juce::Time::getMillisecondCounter();
+        if (d != 0.0f && (!w.isSmooth || now - m_wheelLast >= 60)) { m_wheelLast = now; if (onShiftWheel(d > 0.0f ? 1 : -1)) { notifyPage(); return; } }
+        else if (d != 0.0f) return;
+    }
     if (m_toggle || getMaximum() - getMinimum() > 32.0) { Slider::mouseWheelMove(e, w); return; }
     // a short list (a few names or icons): each notch one value; a smooth wheel / trackpad steps once per 0.1 of travel
     const float d = (std::abs(w.deltaY) >= std::abs(w.deltaX) ? w.deltaY : -w.deltaX) * (w.isReversed ? -1.0f : 1.0f);
@@ -68,6 +74,7 @@ KnobPage::KnobPage(juce::AudioProcessorValueTreeState& apvts, const char* title)
     for (int k = 0; k < 8; ++k) {
         auto& c = m_cells[size_t(k)];
         c.onValueChange = [this] { repaint(); };
+        c.onShiftWheel = [this, k](int steps) { return onShiftWheel && onShiftWheel(k, steps); };
         c.onValueClick = [this, k] {
             const auto d = m_params[size_t(k)].display;
             if (d == spec::Display::Numeric || d == spec::Display::Bipolar) beginEdit(k);
@@ -382,7 +389,9 @@ void KnobPage::paint(juce::Graphics& g)
         const int x0 = (k % 4) * kCell, y0 = oy + kGridY + (k / 4) * kCell;
         const int raw = int(std::lround(cell.getValue()));
         const bool hot = cell.isVisible() && (cell.isMouseOverOrDragging() || m_editing == k);
-        drawKnobCell(cv, x0, y0, p, raw, hot, m_iconFn[size_t(k)] ? m_iconFn[size_t(k)]() : nullptr);
+        auto shown = p;
+        if (labelFor) if (const char* l = labelFor(k)) shown.label = l;
+        drawKnobCell(cv, x0, y0, shown, raw, hot, m_iconFn[size_t(k)] ? m_iconFn[size_t(k)]() : nullptr);
         if (m_custom && m_marked && cell.isVisible() && m_marked(k)) {   // marked (a locked value): the value box inverted
             const auto vb = knobValueBox(x0, y0);
             cv.invertRect(vb.getX(), vb.getY(), vb.getWidth(), vb.getHeight());

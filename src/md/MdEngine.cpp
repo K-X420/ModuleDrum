@@ -37,6 +37,7 @@ void Engine::refresh()
         for (int k = 0; k < 24; ++k) params[size_t(t)][size_t(k)] = tr.params[size_t(k)];
         levels[size_t(t)] = tr.level;
         m_cpu->setLfoConfig(t, tr.lfoConfig.data());
+        m_cpu->setLfoDivision(t, tr.lfoDiv);
     }
     m_cpu->setTargets(params, levels, m_masterFx);
     const bool snap = m_snap;

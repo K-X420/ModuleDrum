@@ -171,7 +171,9 @@ inline juce::String revId(int t) { return tp(t) + "rev"; }
 inline juce::String levelId(int t) { return tp(t) + "lev"; }
 inline juce::String routeId(int t) { return tp(t) + "out"; }
 inline juce::String muteId(int t) { return tp(t) + "mute"; }   // a muted track ignores its trigs
-inline juce::String tonalId(int t) { return tp(t) + "tonal"; }  // TONAL: the track's pitch knobs show notes
+inline juce::String tonalId(int t) { return tp(t) + "tonal"; }
+inline juce::String lfoDivId(int t) { return tp(t) + "lfodiv"; }  // the LFO's speed divided: 1, 1/2 .. 1/128 (0..7)
+constexpr int kLfoShapeCount = 11;   // the MD's six (TRI SAW SQR LIN EXP RND), then REV-LIN REV-EXP SINE STEP NOTCH  // TONAL: the track's pitch knobs show notes
 // The kit's TRIG GROUP (a trig of this track trigs that one too) and MUTE GROUP (a trig of this track silences that one
 // until its own next trig): 0 = none, n = track n
 inline juce::String trigGroupId(int t) { return tp(t) + "tgrp"; }
@@ -264,12 +266,13 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
         for (auto* n : kLfoTypes) types.add(n);
         g->addChild(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{lfoId(t, 0), 1}, pre + "LFO TRK", tracks, t));
         g->addChild(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{lfoId(t, 1), 1}, pre + "LFO PARAM", lfoParams, 0));
-        g->addChild(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{lfoId(t, 2), 1}, pre + "LFO SHP1", 0, 5, 0));   // the MD's six shapes
-        g->addChild(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{lfoId(t, 3), 1}, pre + "LFO SHP2", 0, 5, 0));
+        g->addChild(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{lfoId(t, 2), 1}, pre + "LFO SHP1", 0, kLfoShapeCount - 1, 0));   // the MD's six shapes and five more
+        g->addChild(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{lfoId(t, 3), 1}, pre + "LFO SHP2", 0, kLfoShapeCount - 1, 0));
         g->addChild(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{lfoId(t, 4), 1}, pre + "LFO TYPE", types, 0));
         g->addChild(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{lfoId(t, 5), 1}, pre + "LFO SPD", 0, 127, 64));
         g->addChild(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{lfoId(t, 6), 1}, pre + "LFO DEP", 0, 127, 0));
         g->addChild(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{lfoId(t, 7), 1}, pre + "LFO MIX", 0, 127, 0));
+        g->addChild(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{lfoDivId(t), 1}, pre + "LFO DIV", 0, 7, 0));
         g->addChild(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{muteId(t), 1}, pre + "MUTE", false));
         juce::StringArray groups;
         for (auto* n : kGroupNames) groups.add(n);

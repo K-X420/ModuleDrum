@@ -281,6 +281,7 @@ public:
     void devInsert(int dir) { insertPattern(dir); }
     void devStretch(bool twice) { stretchTrack(twice); }
     void devToggleTonal() { toggleTonal(); }
+    one::KnobPage& devLfoPage() { return m_lfo; }
     static const char* const* devPitchNames(int m, int k) { return pitchNames(m, k); }
     void devOutTab(int tab) { m_out.setTabs({"OUT", "PTN", "XTR"}, tab, [this](int t) { bindOutPage(t); }); bindOutPage(tab); }
     int devTrack() const { return m_track; }

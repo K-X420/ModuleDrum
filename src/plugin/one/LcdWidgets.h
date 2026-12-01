@@ -19,6 +19,7 @@ public:
     std::function<void()> onValueClick;
     std::function<bool()> onReset;   // a double-click on the knob: true = handled (not the default value)
     std::function<void()> onKnobClick;   // a single click on the knob that did not turn it
+    std::function<bool(int steps)> onShiftWheel;   // Shift + the wheel (true: taken, the knob does not move)
     // A two-state switch (a Readout of two values with the Toggle icon): a click flips it, no drag, no value list
     void setToggle(bool on) { m_toggle = on; }
     void mouseDown(const juce::MouseEvent& e) override;
@@ -63,6 +64,10 @@ public:
     // Per-cell hooks for the LFO DEST knob, whose names and icon follow the PAGE knob.
     void setValuesSource(int k, std::function<const char* const*()> fn) { m_valuesFn[size_t(k)] = std::move(fn); }
     void setIconSource(int k, std::function<const spec::Bitmap*()> fn) { m_iconFn[size_t(k)] = std::move(fn); }
+    // A label in place of the descriptor's (null: the descriptor's), and Shift + the wheel on a knob (true: taken)
+    std::function<const char*(int k)> labelFor;
+    std::function<bool(int k, int steps)> onShiftWheel;
+    void devShiftWheel(int k, int steps) { if (onShiftWheel) onShiftWheel(k, steps); repaint(); }   // dev/tests
     int cellValue(int k) const { return int(std::lround(m_cells[size_t(k)].getValue())); }
     int cellIndexOf(const juce::Component* c) const { for (int k = 0; k < 8; ++k) if (c == &m_cells[size_t(k)]) return k; return -1; }   // which knob (-1: not one)
     // Binds the eight cells to parameters; the descriptors are copied (the SYN page changes with the machine).
