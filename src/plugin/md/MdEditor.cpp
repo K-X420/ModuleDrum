@@ -93,6 +93,9 @@ MdEditor::MdEditor(MdProcessor& p)
     m_midiPanel.setTooltip("MIDI settings");
     addChildComponent(m_mixer);
     m_mixer.setWantsKeyboardFocus(true);
+    addChildComponent(m_seqView);
+    m_seqView.setWantsKeyboardFocus(true);
+    wireSeqView();
     wireMixer();
     addChildComponent(m_samplePanel);
     addChildComponent(m_poolPanel);
@@ -524,9 +527,20 @@ void MdEditor::toggleGrid()
     refreshGrid();
 }
 
+void MdEditor::toggleSeqView()
+{
+    if (m_seqView.isVisible()) { m_seqView.close(); return; }
+    m_mixer.setVisible(false); m_midiPanel.setVisible(false); m_songEd.setVisible(false); m_samplePanel.setVisible(false); m_poolPanel.setVisible(false);
+    holdStep(-1);   // (its edits are GRID's: on the touched track, with no step held)
+    m_seqView.setBounds(m_syn.getX(), m_syn.getY(), m_routing.getRight() - m_syn.getX(), m_out.getBottom() - m_syn.getY());
+    m_seqView.open();
+    refreshGrid();
+}
+
 void MdEditor::toggleMixer()
 {
     if (m_mixer.isVisible()) { m_mixer.close(); return; }
+    m_seqView.setVisible(false);
     m_midiPanel.setVisible(false);
     m_songEd.setVisible(false);
     m_mixer.setBounds(m_syn.getX(), m_syn.getY(), m_routing.getRight() - m_syn.getX(), m_out.getBottom() - m_syn.getY());
@@ -537,6 +551,7 @@ void MdEditor::toggleMixer()
 
 void MdEditor::openPoolPanel()
 {
+    m_seqView.setVisible(false);
     m_mixer.setVisible(false); m_midiPanel.setVisible(false); m_songEd.setVisible(false); m_samplePanel.setVisible(false);
     m_poolPanel.setBounds(m_syn.getX(), m_syn.getY(), m_routing.getRight() - m_syn.getX(), m_out.getBottom() - m_syn.getY());
     m_poolPanel.open();
@@ -544,6 +559,7 @@ void MdEditor::openPoolPanel()
 
 void MdEditor::openSamplePanel()
 {
+    m_seqView.setVisible(false);
     m_mixer.setVisible(false); m_midiPanel.setVisible(false); m_songEd.setVisible(false);
     m_samplePanel.setBounds(m_syn.getX(), m_syn.getY(), m_routing.getRight() - m_syn.getX(), m_out.getBottom() - m_syn.getY());
     m_samplePanel.open();
@@ -551,6 +567,7 @@ void MdEditor::openSamplePanel()
 
 void MdEditor::openMidiPanel()
 {
+    m_seqView.setVisible(false);
     m_mixer.setVisible(false);
     m_midiPanel.setBounds(m_syn.getX(), m_syn.getY(), m_routing.getRight() - m_syn.getX(), m_out.getBottom() - m_syn.getY());
     m_midiPanel.setVisible(true);
@@ -568,6 +585,7 @@ void MdEditor::seqOn()
 
 void MdEditor::openSongEditor()
 {
+    m_seqView.setVisible(false);
     m_mixer.setVisible(false);
     m_songEd.setBounds(m_syn.getX(), m_syn.getY(), m_routing.getRight() - m_syn.getX(), m_out.getBottom() - m_syn.getY());
     m_songEd.open(juce::jlimit(0, 31, int(std::lround(m_proc.apvts.getRawParameterValue(songId())->load()))));
@@ -597,6 +615,7 @@ void MdEditor::refreshGrid()
             s.chain = c;
         }
         s.mix = m_mixer.isVisible();
+        s.seq = m_seqView.isVisible();
         s.track = m_track;
         s.muted = m_proc.apvts.getRawParameterValue(muteId(m_track))->load() >= 0.5f;
         s.rec = m_proc.recordArmed();
@@ -658,10 +677,10 @@ void MdEditor::refreshGrid()
         if (!p) g.lane.fill(-1);
         g.laneKit = laneKitValue();
         if (m_proc.seqPattern() == slot) g.play = m_proc.seqStep();
-        if (g.play >= 0 && p && m_proc.extrasOn() && (g.trackLen > 0 || p->trackSpeed[t]) && m_proc.seqPosition() >= 0) {   // the track's own loop / speed
+        if (g.play >= 0 && p && m_proc.extrasOn() && (g.trackLen > 0 || p->trackSpeed[t] || p->trackDir[t]) && m_proc.seqPosition() >= 0) {   // the track's own loop / speed / direction
             const double sc = mnm::md::PatternPlayer::trackStepClocks(*p, t, true);
             const auto k = int64_t(std::floor(m_proc.seqPosition() / sc + 1e-9));
-            g.play = int(k % (g.trackLen > 0 ? g.trackLen : g.length));
+            g.play = mnm::md::PatternPlayer::directed(k, g.trackLen > 0 ? g.trackLen : g.length, p->trackDir[t], t);
         }
     }
     m_keys.setGrid(g);
@@ -849,6 +868,7 @@ void MdEditor::showMenu()
     outputs.addItem(41, "PER TRACK (TRACK 1-16, WHERE ENABLED)", true, outMode == int(OutputMode::Tracks));
     m.addSubMenu("PLUGIN OUTPUTS", outputs);
     m.addItem(16, "MIXER  (M)", true, m_mixer.isVisible());
+    m.addItem(31, "SEQ: ALL 16 TRACKS' STEPS  (Q)", true, m_seqView.isVisible());
     m.addItem(17, "TOOLTIPS", true, m_tips != nullptr);
     m.addSeparator();
     m.addItem(18, "UNDO KIT CHANGE  (CTRL+ALT+Z)", m_kitUndo.valid);
@@ -889,6 +909,7 @@ void MdEditor::showMenu()
         if (r == 30) { toggleTonal(); return; }
         if (r == 28 || r == 29) { insertPattern(r == 28 ? -1 : 1); return; }
         if (r == 16) { toggleMixer(); return; }
+        if (r == 31) { toggleSeqView(); return; }
         if (r == 18) { undoKit(); return; }
         if (r == 19) { reloadKit(); return; }
         if (r == 20) { copyMachine(); return; }
@@ -989,6 +1010,7 @@ void MdEditor::timerCallback()
                 if (m_proc.recording()) m_seqBar.repaint();   // the blinking dot
                 if (m_songEd.isVisible()) m_songEd.repaint();
                 if (m_mixer.isVisible()) m_mixer.repaint();   // the meters
+                m_seqView.follow();   // the playing steps (and the page, playing)
             }
             if (m_outTab == 1) m_out.pull();
             if (m_heldStep >= 0) for (auto* pg : {&m_syn, &m_fx, &m_routing, &m_lfo}) pg->pull();

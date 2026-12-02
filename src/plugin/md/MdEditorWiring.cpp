@@ -351,6 +351,7 @@ void MdEditor::wireSeqBar()
             }
             case MdSeqBar::Grid: if (m_sceneMode) toggleScenes(); else toggleGrid(); break;
             case MdSeqBar::Mix: toggleMixer(); break;
+            case MdSeqBar::Seq: toggleSeqView(); break;
             case MdSeqBar::Edit: doublePattern(); return;
             case MdSeqBar::DelPg: deletePage(juce::jlimit(0, 3, m_gridPage)); return;
             case MdSeqBar::Rec: m_proc.setRecord(!m_proc.recordArmed()); if (m_proc.recordArmed()) seqOn(); break;
@@ -400,6 +401,92 @@ void MdEditor::wireSeqBar()
 }
 
 // The mixer
+// The SEQ view: its edits are the track keys' own (GRID's), on the touched row's track, which is selected first
+void MdEditor::wireSeqView()
+{
+    auto& v = m_seqView;
+    v.row = [this](int t) {
+        MdSeqView::Row r;
+        const int mi = juce::jlimit(0, kNumMachines - 1, int(std::lround(m_proc.apvts.getRawParameterValue(machineId(t))->load())));
+        r.family = familyOf(mi);
+        r.machine = shortOf(mi);
+        r.mute = m_proc.apvts.getRawParameterValue(muteId(t))->load() >= 0.5f;
+        r.solo = m_proc.soloed(t);
+        r.selected = t == m_track;
+        r.play = playingStepOf(t);
+        return r;
+    };
+    v.pattern = [this] { return m_proc.bankPattern(editSlot()); };
+    v.patternName = [this] { return juce::String(kPatternNames[juce::jlimit(0, 127, editSlot())]); };
+    v.extras = [this] { return m_proc.extrasOn(); };
+    v.playStep = [this] { return m_proc.seqPlaying() && m_proc.seqPattern() == editSlot() ? m_proc.seqStep() : -1; };
+    v.touch = [this](int t) { if (t != m_track) selectTrack(t); };
+    v.onToggle = [this](int t, int what) {
+        if (what == 0) toggleMute(t);
+        else if (what == 1) m_proc.setSolo(t, !m_proc.soloed(t));
+        else { if (t != m_track) selectTrack(t); m_proc.auditionTrack(t); }
+        refreshGrid();
+    };
+    v.onSetting = [this](int t, int what, int delta) { seqSetting(t, what, delta); };
+    v.onPaint = [this](int s, bool on, bool first) { if (m_keys.onPaint) m_keys.onPaint(s, on, first); };
+    v.onMarkPaint = [this](int s, int f, bool on, bool first) { if (m_keys.onMarkPaint) m_keys.onMarkPaint(s, f, on, first); };
+    v.onLockSet = [this](int s, int val, bool first) { if (m_keys.onLaneSet) m_keys.onLaneSet(s, val, first); };
+    v.onLockClear = [this](int s, bool first) { if (m_keys.onLaneClear) m_keys.onLaneClear(s, first); };
+    v.onLockWheel = [this](int s, int d) { if (m_keys.onLaneWheel) m_keys.onLaneWheel(s, d); };
+    v.lockParam = [this] { return m_laneParam; };
+    v.lockName = [this] { return laneName().toUpperCase(); };
+    v.lockKit = [this](int) { return laneKitValue(); };
+    v.onLockParam = [this](int dir) { m_laneParam = (m_laneParam + dir + 24) % 24; flash("LOCK " + laneName().toUpperCase()); };
+    v.onExtraPaint = [this](int s, int kind, bool on, bool first) { if (m_keys.onExtraPaint) m_keys.onExtraPaint(s, kind, on, first); };
+    v.onExtraWheel = [this](int s, int kind, int d, bool shift) { if (m_keys.onExtraWheel) m_keys.onExtraWheel(s, kind, d, shift); };
+    v.onExtraAltWheel = [this](int s, int kind, int d) { if (m_keys.onExtraAltWheel) m_keys.onExtraAltWheel(s, kind, d); };
+    v.say = [this](const juce::String& s) { flash(s); };
+    v.onClose = [this] { refreshGrid(); grabKeyboardFocus(); };
+}
+
+void MdEditor::seqSetting(int t, int what, int delta)
+{
+    namespace dd = mnm::mddump;
+    if (!m_proc.extrasOn()) { flash("XTRA OFF"); return; }
+    const auto p = m_proc.bankPattern(editSlot());
+    if (!p) return;
+    const int len = juce::jlimit(1, 64, int(p->length));
+    juce::String said;
+    if (what == 0) {   // LEN: 1 .. the pattern's (the pattern's = none of its own)
+        const int now = p->trackLen[t] > 0 && p->trackLen[t] < len ? int(p->trackLen[t]) : len;
+        const int want = delta == 0 ? len : juce::jlimit(1, len, now + delta);
+        doEdit(editSlot(), "track length", [&](dd::Pattern& x) { x.trackLen[t] = uint8_t(want >= len ? 0 : want); }, 46100 + t);
+        said = "T" + juce::String(t + 1) + (want >= len ? juce::String(" L=PTN") : " L=" + juce::String(want));
+    } else if (what == 1) {   // SPD: slowest to fastest, as TIME's Alt+wheel
+        static const int order[dd::kTrackSpeeds] = {6, 5, 4, 3, 0, 2, 1};
+        int i = 0;
+        while (i < dd::kTrackSpeeds - 1 && order[i] != p->trackSpeed[t]) ++i;
+        const int code = delta == 0 ? 0 : order[juce::jlimit(0, dd::kTrackSpeeds - 1, i + delta)];
+        doEdit(editSlot(), "track speed", [&](dd::Pattern& x) { x.trackSpeed[t] = uint8_t(code); }, 46000 + t);
+        said = "T" + juce::String(t + 1) + " SPD " + juce::String(dd::trackSpeedName(code));
+    } else {   // DIR: FWD REV PING RND, round
+        const int d = delta == 0 ? dd::kDirForward : (int(p->trackDir[t]) + delta % dd::kTrackDirs + dd::kTrackDirs) % dd::kTrackDirs;
+        doEdit(editSlot(), "track direction", [&](dd::Pattern& x) { x.trackDir[t] = uint8_t(d); }, 46200 + t);
+        said = "T" + juce::String(t + 1) + " " + juce::String(dd::trackDirName(d));
+    }
+    flash(said);
+    refreshGrid();
+}
+
+int MdEditor::playingStepOf(int t) const
+{
+    if (!m_proc.seqPlaying() || m_proc.seqPattern() != editSlot() || m_proc.seqStep() < 0) return -1;
+    const auto p = m_proc.bankPattern(editSlot());
+    if (!p) return -1;
+    const int len = juce::jlimit(1, 64, int(p->length));
+    if (!m_proc.extrasOn() || m_proc.seqPosition() < 0) return m_proc.seqStep();
+    const int own = p->trackLen[t] > 0 && p->trackLen[t] < len ? int(p->trackLen[t]) : len;
+    if (own == len && !p->trackSpeed[t] && !p->trackDir[t]) return m_proc.seqStep();
+    const double sc = mnm::md::PatternPlayer::trackStepClocks(*p, t, true);
+    const auto k = int64_t(std::floor(m_proc.seqPosition() / sc + 1e-9));
+    return mnm::md::PatternPlayer::directed(k, own, p->trackDir[t], t);
+}
+
 void MdEditor::wireMixer()
 {
     m_mixer.strip = [this](int t) {

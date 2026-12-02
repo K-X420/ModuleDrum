@@ -18,6 +18,7 @@
 #include "one/SkinDialog.h"
 #include "Overlays.h"
 #include "MdLibraryUi.h"
+#include "MdSeqView.h"
 #include "MdLibraryPanel.h"
 
 namespace mnm::plugin::md {
@@ -250,6 +251,8 @@ public:
     void devExtraAltWheel(int s, int kind, int delta) { if (m_keys.onExtraAltWheel) m_keys.onExtraAltWheel(s, kind, delta); }
     MdTrackKeys::Grid devGrid() { refreshGrid(); return m_keys.devGridState(); }
     void devLaneParam(int p) { m_laneParam = p; refreshGrid(); }
+    int devLaneParamValue() const { return m_laneParam; }
+    int devEditSlot() const { return editSlot(); }
     void devLaneSet(int s, int v, bool first) { if (m_keys.onLaneSet) m_keys.onLaneSet(s, v, first); }
     void devLaneRamp(int s0, int v0, int s1, int v1) { if (m_keys.onLaneRamp) m_keys.onLaneRamp(s0, v0, s1, v1); }
     void devLaneClear(int s) { if (m_keys.onLaneClear) m_keys.onLaneClear(s, true); }
@@ -295,6 +298,8 @@ public:
     bool devMixerOpen() const { return m_mixer.isVisible(); }
     juce::Rectangle<int> devKeysArea() const { return m_keys.getBounds(); }   // dev/video: where the trig keys are
     MdMixer& devMixer() { return m_mixer; }
+    MdSeqView& devSeqView() { return m_seqView; }
+    void devToggleSeqView() { toggleSeqView(); }
     bool devGridOn() const { return m_gridOn; }
     const MdTrackKeys& devKeys() const { return m_keys; }
     void devBarClick(MdSeqBar::Part p, int page, const juce::ModifierKeys& mods) { if (m_seqBar.onEditClick) m_seqBar.onEditClick(p, page, mods); }
@@ -448,6 +453,11 @@ private:
     void openMidiPanel();
     MdMixer m_mixer;
     void toggleMixer();
+    MdSeqView m_seqView;
+    void toggleSeqView();
+    void wireSeqView();
+    void seqSetting(int t, int what, int delta);   // the SEQ view's LEN / SPD / DIR (delta 0: the pattern's)
+    int playingStepOf(int t) const;                // the step track t plays now in the pattern shown (-1: none)
     void toggleGrid();
     std::vector<UndoStep> m_undo, m_redo;
     int m_lastCoalesce = -1;

@@ -197,7 +197,7 @@ bool Pattern::hasThirdExtras() const
 {
     if (wrapAfter || chainAfter || hasSoundLocks()) return true;
     for (int t = 0; t < kTracks; ++t) {
-        if (trackCond[t]) return true;
+        if (trackCond[t] || trackDir[t]) return true;
         for (int s = 0; s < 64; ++s) if (condMode[t][s]) return true;
     }
     return false;
@@ -222,7 +222,7 @@ void Pattern::swapTracks(int a, int b)
     auto swapRow = [&](auto& arr) { for (int s = 0; s < 64; ++s) std::swap(arr[a][s], arr[b][s]); };
     swapRow(cond); swapRow(micro); swapRow(retrig); swapRow(retrigFade); swapRow(soundLock); swapRow(condMode);
     std::swap(lockTrigs[a], lockTrigs[b]);
-    std::swap(trackLen[a], trackLen[b]); std::swap(trackSpeed[a], trackSpeed[b]);
+    std::swap(trackLen[a], trackLen[b]); std::swap(trackSpeed[a], trackSpeed[b]); std::swap(trackDir[a], trackDir[b]);
     std::swap(euclid[a], euclid[b]); std::swap(trackCond[a], trackCond[b]);
 }
 
@@ -610,7 +610,7 @@ bool isPatternExtras(const uint8_t* m, size_t n)
 // Entries after the head: version 1, five bytes (track, step, condition, micro + 64, retrig; track 0x40 | t: its
 // length); version 2, seven (the same then fade + 64 and flags, bit 0 a trigless lock; 0x40 | t: length, speed;
 // version 3, eight: version 2's then the sound lock (0 none, else pool slot + 1), flags bits 1-2 the condition target,
-// 0x50 | t: the track's condition, 0x70: WRAP AFTER and CHAIN AFTER (7-bit high, low each); written only with any of these;
+// 0x40 | t's fifth byte its direction, 0x50 | t: the track's condition, 0x70: WRAP AFTER and CHAIN AFTER (7-bit high, low each); written only with any of these;
 // 0x60 | t: the generators' pulses 1 and 2, rotations 1 and 2, op). Version 1 is written while only its fields are
 // used, so plugins before 1.4 still read the extras of such patterns.
 std::vector<uint8_t> encodePatternExtras(const Pattern& p)
@@ -623,7 +623,8 @@ std::vector<uint8_t> encodePatternExtras(const Pattern& p)
         out.insert(out.end(), e.begin(), e.begin() + (v3 ? 8 : v2 ? 7 : 5));
     };
     for (int t = 0; t < kTracks; ++t)
-        if (p.trackLen[t] || p.trackSpeed[t]) put({uint8_t(0x40 | t), uint8_t(p.trackLen[t] & 0x7F), uint8_t(p.trackSpeed[t] % kTrackSpeeds), 64, 0, 64, 0, 0});
+        if (p.trackLen[t] || p.trackSpeed[t] || p.trackDir[t])
+            put({uint8_t(0x40 | t), uint8_t(p.trackLen[t] & 0x7F), uint8_t(p.trackSpeed[t] % kTrackSpeeds), 64, uint8_t(p.trackDir[t] % kTrackDirs), 64, 0, 0});
     if (p.wrapAfter || p.chainAfter)
         put({0x70, uint8_t((p.wrapAfter >> 7) & 0x7F), uint8_t(p.wrapAfter & 0x7F), uint8_t((p.chainAfter >> 7) & 0x7F), uint8_t(p.chainAfter & 0x7F), 0, 0, 0});
     for (int t = 0; t < kTracks; ++t)
@@ -653,6 +654,7 @@ bool decodePatternExtras(const uint8_t* m, size_t n, int& position, Pattern& p)
     for (int t = 0; t < kTracks; ++t) for (int s = 0; s < 64; ++s) p.clearStepExtras(t, s);
     std::memset(p.trackLen, 0, sizeof(p.trackLen));
     std::memset(p.trackSpeed, 0, sizeof(p.trackSpeed));
+    std::memset(p.trackDir, 0, sizeof(p.trackDir));
     std::memset(p.lockTrigs, 0, sizeof(p.lockTrigs));
     for (auto& e : p.euclid) e = {};
     std::memset(p.trackCond, 0, sizeof(p.trackCond));
@@ -662,6 +664,7 @@ bool decodePatternExtras(const uint8_t* m, size_t n, int& position, Pattern& p)
         if (t >= 0x40 && t < 0x40 + kTracks) {
             p.trackLen[t - 0x40] = uint8_t(s <= 64 ? s : 0);
             if (w >= 7) p.trackSpeed[t - 0x40] = uint8_t(m[i + 2] < kTrackSpeeds ? m[i + 2] : 0);
+            if (w == 8) p.trackDir[t - 0x40] = uint8_t(m[i + 4] < kTrackDirs ? m[i + 4] : 0);
             continue;
         }
         if (t == 0x70) {
@@ -755,6 +758,7 @@ Dump parseDump(const uint8_t* data, size_t size, const std::string& filename)
                 std::memcpy(it->trackLen, probe.trackLen, sizeof(probe.trackLen));
                 std::memcpy(it->retrigFade, probe.retrigFade, sizeof(probe.retrigFade));
                 std::memcpy(it->trackSpeed, probe.trackSpeed, sizeof(probe.trackSpeed));
+                std::memcpy(it->trackDir, probe.trackDir, sizeof(probe.trackDir));
                 std::memcpy(it->soundLock, probe.soundLock, sizeof(probe.soundLock));
                 std::memcpy(it->condMode, probe.condMode, sizeof(probe.condMode));
                 std::memcpy(it->trackCond, probe.trackCond, sizeof(probe.trackCond));

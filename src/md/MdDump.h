@@ -91,6 +91,7 @@ struct Pattern {
     uint64_t lockTrigs[kTracks] = {};
     uint8_t trackLen[kTracks] = {};     // a track's own length in steps (it loops there); 0 = the pattern's
     uint8_t trackSpeed[kTracks] = {};   // 0 the pattern's speed, else kTrackSpeeds - 1 (2X 3/2X 3/4X 1/2X 1/4X 1/8X of it)
+    uint8_t trackDir[kTracks] = {};     // the order its steps play in: kDirForward .. kDirRandom (trackDirName)
     // GENERATE's Euclidean generators of a track: pulses (a page) and rotation of each, and how they combine.
     // pulses1 0 = none (the track's trigs are its own).
     struct Euclid {
@@ -137,6 +138,9 @@ double retrigGain(int fade, int h, int n);
 // Track speeds (trackSpeed): 0 the pattern's; 1..6 = 2X 3/2X 3/4X 1/2X 1/4X 1/8X of it. A step of the track lasts
 // the pattern's step x den / num.
 constexpr int kTrackSpeeds = 7;
+// A track's direction (the extras): forward, backward, back and forth (each end once), a random step each time
+enum { kDirForward = 0, kDirReverse, kDirPingPong, kDirRandom, kTrackDirs };
+inline const char* trackDirName(int d) { static const char* n[kTrackDirs] = {"FWD", "REV", "PING", "RND"}; return d >= 0 && d < kTrackDirs ? n[d] : "FWD"; }
 inline void trackSpeedRatio(int code, int& num, int& den)
 {
     static const int n[kTrackSpeeds] = {1, 2, 3, 3, 1, 1, 1}, d[kTrackSpeeds] = {1, 1, 2, 4, 2, 4, 8};

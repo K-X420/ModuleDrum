@@ -15,6 +15,7 @@ struct TestEnv {
 int mdSeqTest(TestEnv& env, const char* value);
 int mdLfoXTest(TestEnv& env, const char* value);
 int mdGndXTest(TestEnv& env, const char* value);
+int mdSeqViewTest(TestEnv& env, const char* value);
 int mdRecTest(TestEnv& env, const char* value);
 int mdSongedTest(TestEnv& env, const char* value);
 int mdGroupTest(TestEnv& env, const char* value);

@@ -42,12 +42,12 @@ private:
 // page GRID shows; a click shows that page) and the playing step (SONG: the row as well).
 class MdSeqBar : public juce::Component, public juce::SettableTooltipClient {
 public:
-    enum Part { None = -1, Play, Rec, Grid, TrkPrev, Trk, TrkNext, Mute, PtnPrev, Ptn, PtnNext, Pages, Edit, DelPg, Mix, Step, kParts };
+    enum Part { None = -1, Play, Rec, Grid, TrkPrev, Trk, TrkNext, Mute, PtnPrev, Ptn, PtnNext, Pages, Edit, DelPg, Mix, Step, Seq, kParts };
     static constexpr int kS = 2, kLcdH = 15;
     struct State {
         bool beat = false;   // the first half of each quarter note (the playing page's dot lights)
         int mark = 0;        // GRID's edit window: 0 trigs, 1 ACC, 2 SLD, 3 SWG, 4 COND, 5 TIME, 6 RTRG (the GRID button says which)
-        bool playing = false, hostPlaying = false, grid = false, mix = false, empty = true, muted = false, rec = false, recording = false, seqOff = false;
+        bool playing = false, hostPlaying = false, grid = false, mix = false, seq = false, empty = true, muted = false, rec = false, recording = false, seqOff = false;
         juce::String flash;   // a short confirmation in the STEP box ("COPIED PAGE 1")
         int track = 0, pattern = 0, length = 16, page = 0, step = -1, row = -1;
         juce::String machine;
@@ -55,7 +55,7 @@ public:
         bool scenes = false;  // SCENES: GRID says SCN, and the pages, X2 and DEL make way for the crossfader
         int sceneA = 0, sceneB = 1;
         float xfade = 0.0f;   // 0..1
-        bool operator==(const State& o) const { return scenes == o.scenes && sceneA == o.sceneA && sceneB == o.sceneB && xfade == o.xfade && mark == o.mark && beat == o.beat && playing == o.playing && mix == o.mix && flash == o.flash && seqOff == o.seqOff && rec == o.rec && recording == o.recording && muted == o.muted && hostPlaying == o.hostPlaying && grid == o.grid && empty == o.empty && track == o.track && pattern == o.pattern && length == o.length && page == o.page && step == o.step && row == o.row && machine == o.machine && chain == o.chain; }
+        bool operator==(const State& o) const { return seq == o.seq && scenes == o.scenes && sceneA == o.sceneA && sceneB == o.sceneB && xfade == o.xfade && mark == o.mark && beat == o.beat && playing == o.playing && mix == o.mix && flash == o.flash && seqOff == o.seqOff && rec == o.rec && recording == o.recording && muted == o.muted && hostPlaying == o.hostPlaying && grid == o.grid && empty == o.empty && track == o.track && pattern == o.pattern && length == o.length && page == o.page && step == o.step && row == o.row && machine == o.machine && chain == o.chain; }
     };
     std::function<void(Part)> onPart;
     std::function<void(int)> onPage;

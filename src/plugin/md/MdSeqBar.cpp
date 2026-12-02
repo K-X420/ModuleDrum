@@ -33,6 +33,8 @@ void MdSeqBar::resized()
     x += 1 + gap;
     take(DelPg, 23);
     x += 1 + gap;
+    take(Seq, 25);
+    x += 1 + gap;
     take(Mix, 25);
     x += 1 + gap;
     take(Step, juce::jmax(40, getWidth() / kS - x));
@@ -51,7 +53,12 @@ void MdSeqBar::resized()
             m_rects[size_t(a)] = {right - bw - aw + 1, 0, aw, kLcdH};
             right -= aw + bw - 1 + headerGap;
         };
-        pair(Grid, 30, Mix, 24);
+        {   // GRID | SEQ | MIX, joined
+            m_rects[size_t(Mix)] = {right - 24, 0, 24, kLcdH};
+            m_rects[size_t(Seq)] = {right - 24 - 24 + 1, 0, 24, kLcdH};
+            m_rects[size_t(Grid)] = {right - 48 - 30 + 2, 0, 30, kLcdH};
+            right -= 30 + 24 + 24 - 2 + headerGap;
+        }
         pair(Edit, 22, DelPg, 24);
         const int pw = m_rects[size_t(Pages)].getWidth();
         m_rects[size_t(Pages)] = {right - pw, 0, pw, kLcdH};
@@ -66,7 +73,7 @@ void MdSeqBar::resized()
             x += 1 + headerGap;
             take(Pages, pw); x += 1 + headerGap;
             take(Edit, 22); take(DelPg, 24); x += 1 + headerGap;
-            take(Grid, 30); take(Mix, 24); x += 1 + headerGap;
+            take(Grid, 30); take(Seq, 24); take(Mix, 24); x += 1 + headerGap;
             take(Step, juce::jmax(40, getWidth() / kS - x));   // STEP after them too (not left under MENU, where they would run into it)
         }
     }
@@ -163,6 +170,10 @@ void MdSeqBar::paint(juce::Graphics& g)
     if (!m_s.scenes) {   // DEL PG: the shown page removed (the pages after it move up)
         const auto r = box(DelPg, false);
         cv.textCentred(spec::kFontBold8, "DEL", r.getX(), r.getWidth(), r.getY() + kBoldY, true);
+    }
+    {   // SEQ: solid while the 16 tracks' steps are open
+        const auto r = box(Seq, m_s.seq);
+        cv.textCentred(spec::kFontBold8, "SEQ", r.getX(), r.getWidth(), r.getY() + kBoldY, !m_s.seq);
     }
     {   // MIX: solid while the mixer is open
         const auto r = box(Mix, m_s.mix);
@@ -289,6 +300,7 @@ void MdSeqBar::mouseMove(const juce::MouseEvent& e)
         case Edit: setTooltip("X2: the pattern doubled (its steps again after themselves, twice the length). Ctrl+D"); break;
         case DelPg: setTooltip("DEL PAGE: remove the shown page (the pages after it move up; a 1-page pattern is cleared). Ctrl+Z undoes it"); break;
         case Mix: setTooltip("MIX: the 16 tracks' levels, pans, mutes and solos (M)"); break;
+        case Seq: setTooltip("SEQ: the 16 tracks' steps at once, with each track's length, speed and direction (Q)"); break;
         default: setTooltip({}); break;
     }
 }

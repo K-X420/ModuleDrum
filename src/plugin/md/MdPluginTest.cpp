@@ -92,6 +92,7 @@ int main(int argc, char** argv)
     if (const char* v = std::getenv("MD_EDITX_TEST")) return test::mdEditXTest(env, v);
     if (const char* v = std::getenv("MD_LFOX_TEST")) return test::mdLfoXTest(env, v);
     if (const char* v = std::getenv("MD_GNDX_TEST")) return test::mdGndXTest(env, v);
+    if (const char* v = std::getenv("MD_SEQV_TEST")) return test::mdSeqViewTest(env, v);
     if (const char* v = std::getenv("MD_TOOLS_TEST")) return test::mdToolsTest(env, v);
     if (const char* v = std::getenv("MD_BENCH")) return test::mdBench(env, v);
     if (const char* v = std::getenv("MD_DEMO")) return test::mdDemo(env, v);
@@ -447,6 +448,26 @@ int main(int argc, char** argv)
                 med->refresh();
             }
             if (std::getenv("MD_UI_MIX")) { med->devToggleMixer(); med->refresh(); }   // dev: the mixer open
+            if (const char* sq = std::getenv("MD_UI_SEQ")) {   // dev: the SEQ view, a beat painted through it, then tab n shown
+                if (auto* a = proc.apvts.getParameter(extrasId())) a->setValueNotifyingHost(1.0f);
+                med->devToggleSeqView();
+                auto& v = med->devSeqView();
+                v.setTab(MdSeqView::Trigs);
+                for (int s : {0, 6, 10}) v.devCell(0, s);                       // kick
+                for (int s : {4, 12}) v.devCell(1, s);                          // snare
+                for (int s = 0; s < 16; s += 2) v.devCell(6, s);                // hats
+                for (int s : {3, 7, 11, 15}) v.devCell(7, s);
+                for (int s : {0, 3, 5}) v.devCell(3, s);                        // a 6-step clap, back and forth
+                for (int s : {0, 2, 4, 8}) v.devCell(10, s);                    // a 12-step clave, backwards, at 3/4
+                v.devSetting(3, 0, -10); v.devSetting(3, 2, 2);
+                v.devSetting(10, 0, -4); v.devSetting(10, 2, 1); v.devSetting(10, 1, -1);
+                v.setTab(MdSeqView::Accent); v.devCell(1, 12); v.devCell(0, 0);
+                v.setTab(MdSeqView::Cond); v.devCell(7, 7); v.devCell(7, 15);
+                v.setTab(MdSeqView::Lock); v.devCell(6, 4); v.devCell(6, 12);
+                v.setTab(MdSeqView::Retrig); v.devCell(1, 12);
+                v.setTab(juce::jlimit(0, MdSeqView::kTabs - 1, std::atoi(sq)));
+                med->refresh();
+            }
             if (std::getenv("MD_UI_KITS")) med->showKitList();
             if (std::getenv("MD_UI_ABOUT")) med->showAbout();
             if (const char* mp = std::getenv("MD_UI_MIDI")) med->devOpenMidi(std::atoi(mp) > 1 ? 1 : 0);   // dev: the MIDI settings open

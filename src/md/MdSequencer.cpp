@@ -46,6 +46,24 @@ double PatternPlayer::chainClocks(bool extras) const
     return double(c - 1) * m_step;
 }
 
+int PatternPlayer::directed(int64_t n, int span, int dir, int track)
+{
+    if (span <= 1) return 0;
+    switch (dir) {
+    case mddump::kDirReverse: return span - 1 - int(n % span);
+    case mddump::kDirPingPong: {   // 0 1 .. span-1 .. 1 0 1 ..: each end once
+        const int j = int(n % (2 * span - 2));
+        return j < span ? j : 2 * span - 2 - j;
+    }
+    case mddump::kDirRandom: {
+        uint32_t x = uint32_t(n) * 0x9E3779B1u ^ uint32_t(n >> 32) ^ (uint32_t(track) * 0x85EBCA77u);
+        x ^= x >> 16; x *= 0x7FEB352Du; x ^= x >> 15; x *= 0x846CA68Bu; x ^= x >> 16;
+        return int(x % uint32_t(span));
+    }
+    default: return int(n % span);
+    }
+}
+
 int64_t PatternPlayer::localStep(int64_t k, int t, bool extras, int64_t* wrap) const
 {
     if (wrap) *wrap = 0;
@@ -111,7 +129,12 @@ SeqTrig PatternPlayer::trigAt(int64_t stepIndex, int t, bool extras) const
         // the track's next trig: steps on (wrapping in the range; itself when it is the only one)
         auto after = [&](int s) { return s + 1 >= m_start + span ? m_start : s + 1; };
         int n = 1, next = after(e.step);
-        while (!hasTrig(t, next) && n < span) { ++n; next = after(next); }
+        if (extras && m_p.trackDir[t] != mddump::kDirForward) {   // another direction: the next trig in the order it plays
+            next = stepOf(stepIndex + 1, t, true);
+            while (!hasTrig(t, next) && n < 2 * span) { ++n; next = stepOf(stepIndex + n, t, true); }
+        } else {
+            while (!hasTrig(t, next) && n < span) { ++n; next = after(next); }
+        }
         int32_t clocks = sc == m_step ? n * m_step : int32_t(std::lround(n * sc));
         const bool a = swung(t, e.step), b = swung(t, next);
         if (a != b) clocks += a ? -swingWhole : swingWhole;

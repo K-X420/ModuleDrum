@@ -172,6 +172,7 @@ bool MdEditor::keyPressed(const juce::KeyPress& k)
     }
     if (!mods.isAnyModifierKeyDown() && (k.getKeyCode() == 'G' || k.getKeyCode() == 'g')) { toggleGrid(); return true; }   // GRID on / off
     if (!mods.isAnyModifierKeyDown() && (k.getKeyCode() == 'M' || k.getKeyCode() == 'm')) { toggleMixer(); return true; }   // the mixer
+    if (!mods.isAnyModifierKeyDown() && (k.getKeyCode() == 'Q' || k.getKeyCode() == 'q')) { toggleSeqView(); return true; }   // the 16 tracks' steps
     if (!mods.isAnyModifierKeyDown() && (k.getKeyCode() == 'N' || k.getKeyCode() == 'n')) { toggleScenes(); return true; }   // SCENES
     if (m_heldScene >= 0 && k.getKeyCode() == juce::KeyPress::escapeKey) { holdScene(-1); return true; }   // let the held scene go
     if (m_heldScene >= 0 && (k.getKeyCode() == juce::KeyPress::deleteKey || k.getKeyCode() == juce::KeyPress::backspaceKey)) {   // its locks go

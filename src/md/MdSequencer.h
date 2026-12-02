@@ -68,7 +68,13 @@ public:
     int spanOf(int track, bool extras) const { const int l = m_p.trackLen[track]; return extras && l > 0 && l < m_span ? l : m_span; }
     // stepIndex here counts the track's own steps (with the extras a track can have its own speed, trackStep); with
     // WRAP AFTER every track starts over at step 1 each wrap
-    int stepOf(int64_t stepIndex, int track, bool extras) const { return m_start + int(localStep(stepIndex, track, extras) % spanOf(track, extras)); }
+    // (and the track's direction: its steps backward, back and forth or at random)
+    int stepOf(int64_t stepIndex, int track, bool extras) const
+    {
+        return m_start + directed(localStep(stepIndex, track, extras), spanOf(track, extras), extras ? m_p.trackDir[track] : 0, track);
+    }
+    // The step (0..span - 1) a track plays at its n-th step of a run in a direction (RANDOM: the same for the same n)
+    static int directed(int64_t n, int span, int dir, int track);
     // The track's step counted from the start of its wrap (WRAP AFTER; without one: the step itself), and which wrap
     int64_t localStep(int64_t stepIndex, int track, bool extras, int64_t* wrap = nullptr) const;
     // A track's loop in clocks (its length at its speed); WRAP AFTER's period (0 = none) and CHAIN AFTER's (when a
