@@ -77,7 +77,9 @@ private:
     int rowH() const { return juce::jmax(6, (lcdH() - kRow0 - kFootH) / 16); }
     int rowY(int t) const { return kRow0 + t * rowH(); }
     int cellW() const { return juce::jmax(6, (lcdW() - kGridX - 2 - 3) / 16); }
-    int cellX(int i) const { return kGridX + i * cellW() + i / 4; }
+    // the steps end at the right edge: what the cells' whole width leaves over goes to the track column on the left
+    int gridX() const { return juce::jmax(kGridX, lcdW() - 2 - 3 - 16 * cellW()); }
+    int cellX(int i) const { return gridX() + i * cellW() + i / 4; }
     juce::Rectangle<int> tabRect(int i) const;
     int pages() const;
     int lengthOf(const mnm::mddump::Pattern& p, int t) const;   // the steps the track plays (its own length, else the pattern's)

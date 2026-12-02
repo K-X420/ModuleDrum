@@ -111,6 +111,7 @@ void MdSeqView::follow()
 
 void MdSeqView::paint(juce::Graphics& g)
 {
+    const int ex = gridX() - kGridX;   // the track column's share of the width left over
     const int w = lcdW(), h = lcdH();
     LcdCanvas cv(w, h);
     cv.fillRect(0, 0, w, h, false);
@@ -140,11 +141,11 @@ void MdSeqView::paint(juce::Graphics& g)
     }
     {   // the column heads and the step numbers
         cv.text(spec::kFontTiny3x5, "TRACK", kNameX + 1, kHeadY, true);
-        cv.text(spec::kFontTiny3x5, "M", kMuteX + 2, kHeadY, true);
-        cv.text(spec::kFontTiny3x5, "S", kSoloX + 2, kHeadY, true);
-        cv.textCentred(spec::kFontTiny3x5, "LEN", kLenX, kLenW, kHeadY, true);
-        cv.textCentred(spec::kFontTiny3x5, "SPD", kSpdX, kSpdW, kHeadY, true);
-        cv.textCentred(spec::kFontTiny3x5, "DIR", kDirX, kDirW, kHeadY, true);
+        cv.text(spec::kFontTiny3x5, "M", (kMuteX + ex) + 2, kHeadY, true);
+        cv.text(spec::kFontTiny3x5, "S", (kSoloX + ex) + 2, kHeadY, true);
+        cv.textCentred(spec::kFontTiny3x5, "LEN", (kLenX + ex), kLenW, kHeadY, true);
+        cv.textCentred(spec::kFontTiny3x5, "SPD", (kSpdX + ex), kSpdW, kHeadY, true);
+        cv.textCentred(spec::kFontTiny3x5, "DIR", (kDirX + ex), kDirW, kHeadY, true);
         for (int i = 0; i < 16; ++i) {
             const int s = m_page * 16 + i;
             cv.textCentred(spec::kFontTiny3x5, juce::String(s + 1).toRawUTF8(), cellX(i), cellW() - 1, kHeadY, true);
@@ -156,11 +157,11 @@ void MdSeqView::paint(juce::Graphics& g)
         const auto r = row ? row(t) : Row{};
         const int y = rowY(t), bh = rh - 1;
         {   // the track: number and machine (inverted: selected), M, S
-            if (r.selected) cv.fillRect(kNameX, y, kNameW, bh, true);
+            if (r.selected) cv.fillRect(kNameX, y, (kNameW + ex), bh, true);
             cv.text(spec::kFontTiny3x5, juce::String(t + 1).toRawUTF8(), kNameX + 1 + (t < 9 ? 4 : 0), y + (bh - 5) / 2, !r.selected);
-            cv.text(spec::kFontTiny3x5, fit(spec::kFontTiny3x5, r.family + " " + r.machine, kNameW - 11).toRawUTF8(), kNameX + 10, y + (bh - 5) / 2, !r.selected);
+            cv.text(spec::kFontTiny3x5, fit(spec::kFontTiny3x5, r.family + " " + r.machine, (kNameW + ex) - 11).toRawUTF8(), kNameX + 10, y + (bh - 5) / 2, !r.selected);
             for (const bool solo : {false, true}) {
-                const int x = solo ? kSoloX : kMuteX;
+                const int x = solo ? (kSoloX + ex) : (kMuteX + ex);
                 const bool on = solo ? r.solo : r.mute;
                 if (on) cv.fillRect(x, y, kBtnW, bh, true);
                 const int gy = y + (bh - 5) / 2;
@@ -175,9 +176,9 @@ void MdSeqView::paint(juce::Graphics& g)
         {   // LEN SPD DIR: inverted where the track has its own; dotted with XTRA off (the sequencer ignores them)
             const int len = lengthOf(*p, t);
             const struct { int x, w; juce::String text; bool own; } box[3] = {
-                {kLenX, kLenW, juce::String(len), xtra && p->trackLen[t] > 0},
-                {kSpdX, kSpdW, juce::String(dd::trackSpeedName(xtra ? p->trackSpeed[t] : 0)), xtra && p->trackSpeed[t] != 0},
-                {kDirX, kDirW, juce::String(dd::trackDirName(xtra ? p->trackDir[t] : 0)), xtra && p->trackDir[t] != 0}};
+                {(kLenX + ex), kLenW, juce::String(len), xtra && p->trackLen[t] > 0},
+                {(kSpdX + ex), kSpdW, juce::String(dd::trackSpeedName(xtra ? p->trackSpeed[t] : 0)), xtra && p->trackSpeed[t] != 0},
+                {(kDirX + ex), kDirW, juce::String(dd::trackDirName(xtra ? p->trackDir[t] : 0)), xtra && p->trackDir[t] != 0}};
             for (const auto& b : box) {
                 if (b.own) cv.fillRect(b.x, y, b.w, bh, true);
                 if (!xtra) cv.dotsH(b.x, b.x + b.w - 1, y + bh - 1);
@@ -255,6 +256,7 @@ void MdSeqView::paint(juce::Graphics& g)
 
 MdSeqView::Hit MdSeqView::hitAt(juce::Point<int> p) const
 {
+    const int ex = gridX() - kGridX;   // the track column's share of the width left over
     const int w = lcdW(), h = lcdH();
     if (p.y < kTitleH) {
         if (p.x >= w - 14) return {Close};
@@ -274,12 +276,12 @@ MdSeqView::Hit MdSeqView::hitAt(juce::Point<int> p) const
     }
     if (p.y < kRow0 || p.y >= rowY(16)) return {};
     const int t = (p.y - kRow0) / rowH();
-    if (p.x < kMuteX) return {Name, t};
-    if (p.x < kSoloX) return {Mute, t};
-    if (p.x < kSoloX + kBtnW + 1) return {Solo, t};
-    if (p.x >= kLenX && p.x < kLenX + kLenW) return {Len, t};
-    if (p.x >= kSpdX && p.x < kSpdX + kSpdW) return {Spd, t};
-    if (p.x >= kDirX && p.x < kDirX + kDirW) return {Dir, t};
+    if (p.x < (kMuteX + ex)) return {Name, t};
+    if (p.x < (kSoloX + ex)) return {Mute, t};
+    if (p.x < (kSoloX + ex) + kBtnW + 1) return {Solo, t};
+    if (p.x >= (kLenX + ex) && p.x < (kLenX + ex) + kLenW) return {Len, t};
+    if (p.x >= (kSpdX + ex) && p.x < (kSpdX + ex) + kSpdW) return {Spd, t};
+    if (p.x >= (kDirX + ex) && p.x < (kDirX + ex) + kDirW) return {Dir, t};
     for (int i = 0; i < 16; ++i)
         if (p.x >= cellX(i) && p.x < cellX(i) + cellW()) return {Cell, t, m_page * 16 + i};
     return {};
