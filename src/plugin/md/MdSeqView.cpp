@@ -149,7 +149,7 @@ void MdSeqView::paint(juce::Graphics& g)
         for (int i = 0; i < 16; ++i) {
             const int s = m_page * 16 + i;
             cv.textCentred(spec::kFontTiny3x5, juce::String(s + 1).toRawUTF8(), cellX(i), cellW() - 1, kHeadY, true);
-            if (i % 4 == 0) cv.fillRect(cellX(i), kHeadY + 6, cellW() - 1, 1, true);
+            if (i % 4 == 0) cv.fillRect(cellX(i), kHeadY + 6, cellW() - 1, 1, true);   // the beats: under the number, a row clear of the steps
         }
     }
     const int rh = rowH(), cw = cellW() - 1;

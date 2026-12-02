@@ -90,7 +90,7 @@ private:
     bool valueOf(const mnm::mddump::Pattern& p, int t, int s, juce::String& text) const;   // the tab's value there (false: none)
     void cellDown(const Hit& h, bool right, bool shift);
     void cellDrag(const Hit& h);
-    static constexpr int kTitleH = 10, kHeadY = 12, kRow0 = 19, kFootH = 9, kGridX = 103;
+    static constexpr int kTitleH = 10, kHeadY = 11, kRow0 = 19, kFootH = 9, kGridX = 103;
     int m_tab = Trigs, m_page = 0;
     bool m_pinned = false;
     // a stroke: the cells it went over, painting on or off; or a value dragged (its start and the turns so far)
