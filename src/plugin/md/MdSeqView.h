@@ -74,8 +74,12 @@ private:
     Hit hitAt(juce::Point<int> lcd) const;
     int lcdW() const { return getWidth() / kS; }
     int lcdH() const { return getHeight() / kS; }
+    // the rows: as tall as fits, the height left over as a gap after every fourth track (as the steps go in fours)
     int rowH() const { return juce::jmax(6, (lcdH() - kRow0 - kFootH) / 16); }
-    int rowY(int t) const { return kRow0 + t * rowH(); }
+    int groupGap() const { return juce::jlimit(0, 3, (lcdH() - kRow0 - kFootH - 16 * rowH()) / 3); }
+    int rowY(int t) const { return kRow0 + t * rowH() + (t / 4) * groupGap(); }
+    int rowAt(int y) const { for (int t = 0; t < 16; ++t) if (y >= rowY(t) && y < rowY(t) + rowH()) return t; return -1; }
+    int lockPickerX() const;   // LOCK: the knob picker, in the title bar left of X
     int cellW() const { return juce::jmax(6, (lcdW() - kGridX - 2 - 3) / 16); }
     // the steps end at the right edge: what the cells' whole width leaves over goes to the track column on the left
     int gridX() const { return juce::jmax(kGridX, lcdW() - 2 - 3 - 16 * cellW()); }
@@ -90,7 +94,7 @@ private:
     bool valueOf(const mnm::mddump::Pattern& p, int t, int s, juce::String& text) const;   // the tab's value there (false: none)
     void cellDown(const Hit& h, bool right, bool shift);
     void cellDrag(const Hit& h);
-    static constexpr int kTitleH = 10, kHeadY = 11, kRow0 = 19, kFootH = 9, kGridX = 103;
+    static constexpr int kTitleH = 10, kHeadY = 11, kRow0 = 19, kFootH = 2, kGridX = 103;
     int m_tab = Trigs, m_page = 0;
     bool m_pinned = false;
     // a stroke: the cells it went over, painting on or off; or a value dragged (its start and the turns so far)

@@ -20,16 +20,17 @@ void dotted(LcdCanvas& cv, int x, int y, int w, int h)   // an empty step: its o
     cv.dotsV(x, y, y + h - 1); cv.dotsV(x + w - 1, y, y + h - 1);
 }
 const char* const kTabNames[MdSeqView::kTabs] = {"TRIG", "ACC", "SLD", "SWG", "LOCK", "TIME", "RTRG", "COND", "SND"};
+// what a step does on each tab (its tooltip)
 const char* const kHints[MdSeqView::kTabs] = {
-    "CLICK / DRAG: PAINT TRIGS   RIGHT-DRAG: ERASE   CLICK A NAME: PLAY IT",
-    "CLICK / DRAG: ACCENTS   RIGHT-DRAG: OFF",
-    "CLICK / DRAG: SLIDES   RIGHT-DRAG: OFF",
-    "CLICK / DRAG: SWING   RIGHT-DRAG: OFF",
-    "",   // LOCK: the knob picker
-    "CLICK: NUDGE   DRAG UP / DOWN OR WHEEL: EARLIER / LATER   RIGHT: OFF",
-    "CLICK: RETRIG   DRAG OR WHEEL: RATE   SHIFT: LENGTH   ALT: FADE   RIGHT: OFF",
-    "CLICK: CONDITION   DRAG OR WHEEL: WHICH   SHIFT: TRACK CONDITION   ALT: TRIG / LOCKS",
-    "CLICK: POOL SOUND   DRAG OR WHEEL: WHICH   RIGHT: OFF",
+    "Click or drag: paint trigs (down across tracks too). Right-drag: erase",
+    "Click or drag: accents. Right-drag: off",
+    "Click or drag: slides. Right-drag: off",
+    "Click or drag: swing. Right-drag: off",
+    "Click a trig: lock the knob (pick it at the top right). Drag up / down or wheel: its value (Shift: 8 at a time). Right-click: off",
+    "Click a trig: nudge it. Drag up / down or wheel: earlier / later. Right-click: off",
+    "Click a trig: a retrig. Drag or wheel: its rate. Shift+wheel: its length. Alt+wheel: its fade. Right-click: off",
+    "Click a trig: a condition. Drag or wheel: which. Shift+wheel: the track's condition. Alt+wheel: what it decides (trig / locks). Right-click: off",
+    "Click a trig: the pool sound selected. Drag or wheel: which. Right-click: off",
 };
 // the row's columns (LCD px)
 constexpr int kNameX = 1, kNameW = 35, kMuteX = 37, kSoloX = 45, kBtnW = 7, kLenX = 54, kLenW = 12, kSpdX = 67, kSpdW = 15, kDirX = 83, kDirW = 18;
@@ -137,6 +138,13 @@ void MdSeqView::paint(juce::Graphics& g)
             cv.text(spec::kFontTiny3x5, kTabNames[i], r.getX() + 3, 3, i == m_tab);
             if (off) for (int x = r.getX() + 2; x < r.getRight() - 2; x += 2) cv.set(x, 6, i != m_tab);   // XTRA off: struck through
         }
+        if (m_tab == Lock) {   // the knob LOCK edits: < PTCH >
+            const int x = lockPickerX();
+            const juce::String n = lockName ? lockName() : juce::String();
+            arrow(cv, x, 3, true, false);
+            cv.text(spec::kFontTiny3x5, n.toRawUTF8(), x + 6, 3, false);
+            arrow(cv, x + 6 + LcdCanvas::textWidth(spec::kFontTiny3x5, n.toRawUTF8()) + 3, 3, false, false);
+        }
         cv.text(spec::kFontBold8, "X", w - 10, 1, false);
     }
     {   // the column heads and the step numbers
@@ -237,21 +245,13 @@ void MdSeqView::paint(juce::Graphics& g)
             }
         }
     }
-    {   // the bottom line: what the tab does (LOCK: which knob)
-        const int y = h - kFootH;
-        cv.dotsH(2, w - 3, y);
-        if (m_tab == Lock) {
-            arrow(cv, 5, y + 2, true, true);
-            const juce::String n = lockName ? lockName() : juce::String();
-            cv.text(spec::kFontTiny3x5, n.toRawUTF8(), 12, y + 2, true);
-            const int nx = 12 + LcdCanvas::textWidth(spec::kFontTiny3x5, n.toRawUTF8()) + 4;
-            arrow(cv, nx, y + 2, false, true);
-            cv.text(spec::kFontTiny3x5, "CLICK A TRIG: LOCK IT   DRAG UP / DOWN OR WHEEL: VALUE   RIGHT: OFF", nx + 10, y + 2, true);
-        } else {
-            cv.text(spec::kFontTiny3x5, (needsExtras(m_tab) && !xtra ? juce::String("XTRA IS OFF: TURN IT ON IN THE PTN TAB") : juce::String(kHints[m_tab])).toRawUTF8(), 4, y + 2, true);
-        }
-    }
     cv.draw(g, 0, 0, kS);
+}
+
+int MdSeqView::lockPickerX() const
+{
+    const int nw = LcdCanvas::textWidth(spec::kFontTiny3x5, (lockName ? lockName() : juce::String("PTCH")).toRawUTF8());
+    return juce::jmax(tabRect(kTabs - 1).getRight() + 6, lcdW() - 18 - (6 + nw + 6));
 }
 
 MdSeqView::Hit MdSeqView::hitAt(juce::Point<int> p) const
@@ -264,18 +264,16 @@ MdSeqView::Hit MdSeqView::hitAt(juce::Point<int> p) const
         if (p.x >= 78 && p.x < 86) return {PageNext};
         if (p.x >= 53 && p.x < 78) return {PageDot, -1, -1, (p.x - 54) / 6};
         for (int i = 0; i < kTabs; ++i) if (tabRect(i).contains(p.x, 2)) return {Tabs, -1, -1, i};
+        if (m_tab == Lock && p.x >= lockPickerX() - 2) {   // < name >: the arrows step, the name takes the wheel
+            const int nx = lockPickerX() + 6 + LcdCanvas::textWidth(spec::kFontTiny3x5, (lockName ? lockName() : juce::String()).toRawUTF8());
+            if (p.x < lockPickerX() + 5) return {LockPrev};
+            if (p.x < nx + 2) return {LockNext, -1, -1, 0};
+            if (p.x < nx + 8) return {LockNext};
+        }
         return {};
     }
-    if (p.y >= h - kFootH) {
-        if (m_tab != Lock) return {};
-        if (p.x < 11) return {LockPrev};
-        const int nx = 12 + LcdCanvas::textWidth(spec::kFontTiny3x5, (lockName ? lockName() : juce::String()).toRawUTF8()) + 4;
-        if (p.x < nx) return {LockNext, -1, -1, 0};   // the name: a wheel there steps the knob
-        if (p.x < nx + 8) return {LockNext};
-        return {};
-    }
-    if (p.y < kRow0 || p.y >= rowY(16)) return {};
-    const int t = (p.y - kRow0) / rowH();
+    const int t = rowAt(p.y);
+    if (t < 0) return {};
     if (p.x < (kMuteX + ex)) return {Name, t};
     if (p.x < (kSoloX + ex)) return {Mute, t};
     if (p.x < (kSoloX + ex) + kBtnW + 1) return {Solo, t};
@@ -428,6 +426,8 @@ void MdSeqView::mouseMove(const juce::MouseEvent& e)
     case Spd: setTooltip("The track's own speed (drag or wheel; right-click: the pattern's)"); break;
     case Dir: setTooltip("The order the track's steps play in: FWD, REV, PING (back and forth), RND (click or wheel; right-click: FWD)"); break;
     case Tabs: setTooltip("What the steps show and what a click does"); break;
+    case Cell: setTooltip(needsExtras(m_tab) && !extrasOn() ? juce::String("XTRA is off: turn it on in the PTN tab") : juce::String(kHints[m_tab])); break;
+    case LockPrev: case LockNext: setTooltip("The knob LOCK edits (click the arrows or wheel here)"); break;
     case PagePrev: case PageNext: case PageDot: setTooltip("The page (16 steps) shown"); break;
     default: setTooltip({}); break;
     }
