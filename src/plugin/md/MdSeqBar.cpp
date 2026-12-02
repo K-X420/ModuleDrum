@@ -14,7 +14,7 @@ static constexpr int kBoldY = 3;
 
 void MdSeqBar::resized()
 {
-    const int arrowW = 12, gap = 6;
+    const int arrowW = 10, gap = 6;
     int x = 0;
     auto take = [&](Part p, int pw) { m_rects[size_t(p)] = {x, 0, pw, kLcdH}; x += pw - 1; };
     take(Play, 33);
@@ -23,7 +23,7 @@ void MdSeqBar::resized()
     x += 1 + gap;
     take(Grid, 30);
     x += 1 + gap;
-    take(TrkPrev, arrowW); take(Trk, 52); take(TrkNext, arrowW); take(Mute, 13);
+    take(TrkPrev, arrowW); take(Trk, 52); take(TrkNext, arrowW); take(Mute, 12);
     x += 1 + gap;
     take(PtnPrev, arrowW); take(Ptn, 42); take(PtnNext, arrowW);
     x += 1 + gap;
@@ -54,26 +54,26 @@ void MdSeqBar::resized()
             right -= aw + bw - 1 + headerGap;
         };
         {   // GRID | SEQ | MIX, joined
-            m_rects[size_t(Mix)] = {right - 24, 0, 24, kLcdH};
-            m_rects[size_t(Seq)] = {right - 24 - 24 + 1, 0, 24, kLcdH};
-            m_rects[size_t(Grid)] = {right - 48 - 30 + 2, 0, 30, kLcdH};
-            right -= 30 + 24 + 24 - 2 + headerGap;
+            m_rects[size_t(Mix)] = {right - 23, 0, 23, kLcdH};
+            m_rects[size_t(Seq)] = {right - 23 - 22 + 1, 0, 22, kLcdH};
+            m_rects[size_t(Grid)] = {right - 23 - 22 - 28 + 2, 0, 28, kLcdH};
+            right -= 28 + 22 + 23 - 2 + headerGap;
         }
-        pair(Edit, 22, DelPg, 24);
+        pair(Edit, 17, DelPg, 22);
         const int pw = m_rects[size_t(Pages)].getWidth();
         m_rects[size_t(Pages)] = {right - pw, 0, pw, kLcdH};
         right -= pw + headerGap;
-        const int ptnW = 2 * arrowW + 42 - 2, trkFixed = 2 * arrowW + 13 - 3;
+        const int ptnW = 2 * arrowW + 42 - 2, trkFixed = 2 * arrowW + 12 - 3;
         const int trkW = right - ptnW - headerGap - m_anchors.sndL - trkFixed;
         x = m_anchors.sndL;   // TRK's left arrow under the sound selector's
-        take(TrkPrev, arrowW); take(Trk, juce::jmax(40, trkW)); take(TrkNext, arrowW); take(Mute, 13);
+        take(TrkPrev, arrowW); take(Trk, juce::jmax(40, trkW)); take(TrkNext, arrowW); take(Mute, 12);
         x += 1 + headerGap;
         take(PtnPrev, arrowW); take(Ptn, 42); take(PtnNext, arrowW);
         if (trkW < 40) {   // too narrow: the pages and the pairs packed left to right after PTN
             x += 1 + headerGap;
             take(Pages, pw); x += 1 + headerGap;
-            take(Edit, 22); take(DelPg, 24); x += 1 + headerGap;
-            take(Grid, 30); take(Seq, 24); take(Mix, 24); x += 1 + headerGap;
+            take(Edit, 17); take(DelPg, 22); x += 1 + headerGap;
+            take(Grid, 28); take(Seq, 22); take(Mix, 23); x += 1 + headerGap;
             take(Step, juce::jmax(40, getWidth() / kS - x));   // STEP after them too (not left under MENU, where they would run into it)
         }
     }
@@ -165,7 +165,7 @@ void MdSeqBar::paint(juce::Graphics& g)
     }
     if (!m_s.scenes) {   // X2: the pattern doubled (two pages, x2)
         const auto r = box(Edit, false);
-        cv.text(spec::kFontBold8, "X2", r.getX() + 4, r.getY() + kBoldY, true);
+        cv.textCentred(spec::kFontBold8, "X2", r.getX(), r.getWidth(), r.getY() + kBoldY, true);
     }
     if (!m_s.scenes) {   // DEL PG: the shown page removed (the pages after it move up)
         const auto r = box(DelPg, false);
