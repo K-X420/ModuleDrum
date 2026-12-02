@@ -74,10 +74,11 @@ private:
     Hit hitAt(juce::Point<int> lcd) const;
     int lcdW() const { return getWidth() / kS; }
     int lcdH() const { return getHeight() / kS; }
-    // the rows: as tall as fits, the height left over as a gap after every fourth track (as the steps go in fours)
-    int rowH() const { return juce::jmax(6, (lcdH() - kRow0 - kFootH) / 16); }
-    int groupGap() const { return juce::jlimit(0, 3, (lcdH() - kRow0 - kFootH - 16 * rowH()) / 3); }
-    int rowY(int t) const { return kRow0 + t * rowH() + (t / 4) * groupGap(); }
+    // the rows: all one pitch, as large as fits, the block centred in the height (every gap the same); a row's cells
+    // are rowH() - 1 tall, so the gap between two rows is pitch - rowH() + 1
+    int pitch() const { return juce::jmax(7, (lcdH() - kRow0 - kFootH) / 16); }
+    int rowH() const { return pitch() - 1; }
+    int rowY(int t) const { return kRow0 + (lcdH() - kRow0 - kFootH - 16 * pitch()) / 2 + t * pitch(); }
     int rowAt(int y) const { for (int t = 0; t < 16; ++t) if (y >= rowY(t) && y < rowY(t) + rowH()) return t; return -1; }
     int lockPickerX() const;   // LOCK: the knob picker, in the title bar left of X
     int cellW() const { return juce::jmax(6, (lcdW() - kGridX - 2 - 3) / 16); }
