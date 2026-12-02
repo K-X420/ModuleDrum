@@ -74,11 +74,10 @@ private:
     Hit hitAt(juce::Point<int> lcd) const;
     int lcdW() const { return getWidth() / kS; }
     int lcdH() const { return getHeight() / kS; }
-    // the rows: all one pitch, as large as fits, the block centred in the height (every gap the same); a row's cells
-    // are rowH() - 1 tall (a one-pixel gap between rows)
-    int pitch() const { return juce::jmax(7, (lcdH() - kRow0 - kFootH) / 16); }
-    int rowH() const { return pitch(); }
-    int rowY(int t) const { return kRow0 + (lcdH() - kRow0 - kFootH - 16 * pitch()) / 2 + t * pitch(); }
+    // the rows: as tall as fits (cells rowH() - 1 tall), spread down the whole height (the pixels left over go
+    // between rows here and there)
+    int rowH() const { return juce::jmax(7, (lcdH() - kRow0 - kFootH) / 16); }
+    int rowY(int t) const { return kRow0 + t * (lcdH() - kRow0 - kFootH) / 16; }
     int rowAt(int y) const { for (int t = 0; t < 16; ++t) if (y >= rowY(t) && y < rowY(t) + rowH()) return t; return -1; }
     int lockPickerX() const;   // LOCK: the knob picker, in the title bar left of X
     int cellW() const { return juce::jmax(6, (lcdW() - kGridX - 2 - 3) / 16); }
