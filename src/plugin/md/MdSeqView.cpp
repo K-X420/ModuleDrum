@@ -165,13 +165,13 @@ void MdSeqView::paint(juce::Graphics& g)
         const auto r = row ? row(t) : Row{};
         const int y = rowY(t), bh = rh - 1;
         {   // the track: number and machine (inverted: selected), M, S
-            if (r.selected) cv.fillRect(kNameX, y - 1, (kNameW + ex), bh + 2, true);   // (the text boxes a pixel into the gaps: room round the letters)
+            if (r.selected) cv.fillRect(kNameX, y, (kNameW + ex), bh, true);
             cv.text(spec::kFontTiny3x5, juce::String(t + 1).toRawUTF8(), kNameX + 1 + (t < 9 ? 4 : 0), y + (bh - 5) / 2, !r.selected);
             cv.text(spec::kFontTiny3x5, fit(spec::kFontTiny3x5, r.family + " " + r.machine, (kNameW + ex) - 11).toRawUTF8(), kNameX + 10, y + (bh - 5) / 2, !r.selected);
             for (const bool solo : {false, true}) {
                 const int x = solo ? (kSoloX + ex) : (kMuteX + ex);
                 const bool on = solo ? r.solo : r.mute;
-                if (on) cv.fillRect(x, y - 1, kBtnW, bh + 2, true);
+                if (on) cv.fillRect(x, y, kBtnW, bh, true);
                 const int gy = y + (bh - 5) / 2;
                 if (solo) cv.text(spec::kFontTiny3x5, "S", x + 2, gy, !on);
                 else {
@@ -188,7 +188,7 @@ void MdSeqView::paint(juce::Graphics& g)
                 {(kSpdX + ex), kSpdW, juce::String(dd::trackSpeedName(xtra ? p->trackSpeed[t] : 0)), xtra && p->trackSpeed[t] != 0},
                 {(kDirX + ex), kDirW, juce::String(dd::trackDirName(xtra ? p->trackDir[t] : 0)), xtra && p->trackDir[t] != 0}};
             for (const auto& b : box) {
-                if (b.own) cv.fillRect(b.x, y - 1, b.w, bh + 2, true);
+                if (b.own) cv.fillRect(b.x, y, b.w, bh, true);
                 if (!xtra) cv.dotsH(b.x, b.x + b.w - 1, y + bh - 1);
                 cv.textCentred(spec::kFontTiny3x5, fit(spec::kFontTiny3x5, b.text, b.w - 2).toRawUTF8(), b.x, b.w, y + (bh - 5) / 2, !b.own);
             }
