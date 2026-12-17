@@ -19,6 +19,39 @@ namespace mnm::plugin::md::test {
 int mdBench(TestEnv& env, const char* value)
 {
     juce::ignoreUnused(value);
+    if (std::strcmp(value, "blocks") == 0) {   // MD_BENCH=blocks: the whole plugin at host blocks of 64, 512 and 4096 frames
+        for (int block : {64, 512, 4096}) {
+            auto pHeap = std::make_unique<MdProcessor>();
+            auto& p = *pHeap;
+            p.setFirmwarePath(juce::String(env.argv[1]), false);
+            p.setPlayConfigDetails(0, 2, 44100.0, block);
+            p.prepareToPlay(44100.0, block);
+            juce::AudioBuffer<float> buf(std::max(2, p.getTotalNumOutputChannels()), block);
+            const int calls = int(4.0 * 44100.0 / block);
+            for (int i = 0; i < calls / 4; ++i) { buf.clear(); juce::MidiBuffer m; p.processBlock(buf, m); }   // warm-up
+            double t0 = juce::Time::getMillisecondCounterHiRes(), worst = 0;
+            std::vector<double> took;
+            for (int i = 0; i < calls; ++i) {
+                juce::MidiBuffer m;
+                if (i % std::max(1, 11025 / block) == 0) for (int t = 0; t < 16; ++t) m.addEvent(juce::MidiMessage::noteOn(1, kTrackNotes[t], uint8_t(100)), 0);
+                buf.clear();
+                const double c0 = juce::Time::getMillisecondCounterHiRes();
+                p.processBlock(buf, m);
+                took.push_back(juce::Time::getMillisecondCounterHiRes() - c0);
+                worst = std::max(worst, took.back());
+            }
+            {   // the slow calls: how many over half the buffer, and when
+                const double buffer = block * 1000.0 / 44100.0;
+                int over = 0; juce::String when;
+                for (size_t i = 0; i < took.size(); ++i)
+                    if (took[i] > buffer * 0.5) { ++over; if (over <= 12) when << juce::String(double(i) * block / 44100.0, 2) << "s:" << juce::String(took[i], 1) << "ms "; }
+                std::printf("BLOCKS %5d frames: %d calls over half the buffer: %s\n", block, over, when.toRawUTF8());
+            }
+            const double ms = juce::Time::getMillisecondCounterHiRes() - t0;
+            std::printf("BLOCKS %5d frames: %.1f%% of real time, the slowest call %.2f ms of a %.2f ms buffer\n", block, 100.0 * ms / 4000.0, worst, block * 1000.0 / 44100.0);
+        }
+        return 0;
+    }
     auto* e = env.proc.engineForTests();
     if (!e) return 1;
     const int passes = 2756;   // 2 s
