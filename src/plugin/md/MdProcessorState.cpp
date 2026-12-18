@@ -44,8 +44,8 @@ int MdProcessor::applyKit(const mnm::md::Kit& kit)
         const auto& lfo = kit.lfos[size_t(t)];
         set(lfoId(t, 0), float(juce::jlimit(0, 15, int(lfo[0]))));
         set(lfoId(t, 1), float(juce::jlimit(0, 23, int(lfo[1]))));
-        set(lfoId(t, 2), float(juce::jlimit(0, 5, int(lfo[2]))));
-        set(lfoId(t, 3), float(juce::jlimit(0, 5, int(lfo[3]))));
+        set(lfoId(t, 2), float(juce::jlimit(0, kLfoShapeCount - 1, int(lfo[2]))));
+        set(lfoId(t, 3), float(juce::jlimit(0, kLfoShapeCount - 1, int(lfo[3]))));
         set(lfoId(t, 4), float(juce::jlimit(0, 2, int(lfo[4]))));
         set(lfoId(t, 5), float(p[21]));
         set(lfoId(t, 6), float(p[22]));
@@ -230,8 +230,8 @@ bool MdProcessor::loadSound(int t, const juce::String& key, const mnm::mdcatalog
     if (s.lfoOnSelf()) lfo[0] = uint8_t(t);   // an LFO on its own track follows the sound
     set(lfoId(t, 0), float(juce::jlimit(0, 15, int(lfo[0]))));
     set(lfoId(t, 1), float(juce::jlimit(0, 23, int(lfo[1]))));
-    set(lfoId(t, 2), float(juce::jlimit(0, 5, int(lfo[2]))));
-    set(lfoId(t, 3), float(juce::jlimit(0, 5, int(lfo[3]))));
+    set(lfoId(t, 2), float(juce::jlimit(0, kLfoShapeCount - 1, int(lfo[2]))));
+    set(lfoId(t, 3), float(juce::jlimit(0, kLfoShapeCount - 1, int(lfo[3]))));
     set(lfoId(t, 4), float(juce::jlimit(0, 2, int(lfo[4]))));
     set(lfoId(t, 5), float(s.params[21])); set(lfoId(t, 6), float(s.params[22])); set(lfoId(t, 7), float(s.params[23]));
     m_kitLfos[size_t(t)] = lfo;

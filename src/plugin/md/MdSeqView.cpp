@@ -230,7 +230,7 @@ void MdSeqView::paint(juce::Graphics& g)
                 juce::String text;
                 if (valueOf(*p, t, s, text)) {
                     cv.fillRect(x, y, cw, bh, true);
-                    cv.textCentred(spec::kFontTiny3x5, fit(spec::kFontTiny3x5, text, cw - 2).toRawUTF8(), x, cw, y + (bh - 5) / 2, false);
+                    cv.textCentred(spec::kFontTiny3x5, fit(spec::kFontTiny3x5, text, cw - 1).toRawUTF8(), x, cw, y + (bh - 5) / 2, false);
                 } else {
                     frame(cv, {x, y, cw, bh});
                     if (lockTrig && !trig) cv.fillRect(x + cw / 2 - 1, y + bh / 2 - 1, 2, 2, true);
@@ -347,6 +347,15 @@ void MdSeqView::devCell(int track, int step, bool right)
     Hit h{Cell, track, step};
     cellDown(h, right, false);
     m_stroke.active = false;
+}
+
+juce::Point<int> MdSeqView::devSettingPoint(int track, int what) const
+{
+    static const Part parts[4] = {Len, Spd, Dir, Name};
+    int x0 = -1, x1 = 0;
+    const int y = rowY(track) + rowH() / 2;
+    for (int x = 0; x < lcdW(); ++x) if (hitAt({x, y}).part == parts[what & 3]) { if (x0 < 0) x0 = x; x1 = x; }
+    return juce::Point<int>((x0 + x1) / 2, y) * kS;
 }
 
 void MdSeqView::devStroke(const std::vector<std::pair<int, int>>& cells, bool right)

@@ -1018,7 +1018,7 @@ void MdEditor::timerCallback()
             if (--m_ptnPoll <= 0) {   // the bank: its name on the panel, its empty slots marked
                 m_ptnPoll = 10;
                 const auto bn = m_proc.bankName();
-                const auto badge = bn.isEmpty() ? juce::String("BANK: --") : bn == "PLUGIN" ? juce::String("BANK: NEW") : "BANK: " + bn.toUpperCase().removeCharacters(" ").substring(0, 7);
+                const auto badge = bn.isEmpty() ? juce::String("--") : bn == "PLUGIN" ? juce::String("NEW") : bn.toUpperCase().removeCharacters(" ");   // the bank's name, cut to the room the tabs leave
                 if (badge != m_bankBadge) { m_bankBadge = badge; m_out.setBadge(m_bankBadge.toRawUTF8()); }
                 bool changed = false;
                 for (int s = 0; s < 128; ++s) {

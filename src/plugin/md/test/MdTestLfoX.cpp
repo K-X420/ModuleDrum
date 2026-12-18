@@ -88,6 +88,15 @@ int mdLfoXTest(TestEnv& env, const char* value)
         for (int s = 0; s < kLfoShapeCount; ++s) icons = icons && mnm::uispec::icon(mnm::uispec::Icons::MdWave1, s) && mnm::uispec::icon(mnm::uispec::Icons::MdWave2, s);
         check(icons, "every shape has its icon, both ways up");
     }
+    {   // a kit keeps the shapes past the MD's six (loading one, and taking it back)
+        auto kit = p.captureMdKit();
+        kit.lfos[0][2] = 8; kit.lfos[0][3] = 10;
+        p.loadMdKit("lfox", kit, "LFOX");
+        p.syncMachineSideEffects();
+        const auto back = p.captureMdKit();
+        check(int(std::lround(p.apvts.getRawParameterValue(lfoId(0, 2))->load())) == 8 && back.lfos[0][2] == 8 && back.lfos[0][3] == 10,
+              "a loaded kit keeps SINE and NTCH (" + juce::String(int(back.lfos[0][2])) + ", " + juce::String(int(back.lfos[0][3])) + ")");
+    }
     std::printf(fails ? "LFOX TEST FAILED (%d)\n" : "LFOX TEST OK\n", fails);
     return fails ? 1 : 0;
 }

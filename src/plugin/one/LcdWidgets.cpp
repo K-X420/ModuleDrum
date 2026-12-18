@@ -1,4 +1,5 @@
 #include "LcdWidgets.h"
+#include "LcdDraw.h"
 #include <cmath>
 
 namespace mnm::plugin::one {
@@ -378,10 +379,13 @@ void KnobPage::paint(juce::Graphics& g)
             x += tw + 2;
         }
     }
-    if (m_badge.isNotEmpty()) {   // paper box with ink text inside the inverted bar
-        const int bw = LcdCanvas::textWidth(spec::kFontBold8, m_badge.toRawUTF8()) + 4;
+    // the badge: a paper box with ink text inside the inverted bar, cut to the room the tabs leave
+    const int badgeRoom = kLcdW - (m_tabs.isEmpty() ? 0 : m_tabRects[size_t(m_tabs.size() - 1)].getRight() + 3) - 4;
+    const auto badge = fit(spec::kFontBold8, m_badge, juce::jmax(0, badgeRoom));
+    if (badge.isNotEmpty()) {
+        const int bw = LcdCanvas::textWidth(spec::kFontBold8, badge.toRawUTF8()) + 4;
         cv.fillRect(kLcdW - bw - 1, oy + 1, bw, kTitleH - 2, false);
-        cv.text(spec::kFontBold8, m_badge.toRawUTF8(), kLcdW - bw + 1, oy + 1, true);
+        cv.text(spec::kFontBold8, badge.toRawUTF8(), kLcdW - bw + 1, oy + 1, true);
     }
     for (int k = 0; k < 8; ++k) {
         const auto& p = m_params[size_t(k)];

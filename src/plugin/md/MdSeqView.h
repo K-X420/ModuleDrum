@@ -66,6 +66,10 @@ public:
     // dev / tests: a click or a drag at a cell, as the mouse would
     void devCell(int track, int step, bool right = false);
     void devStroke(const std::vector<std::pair<int, int>>& cells, bool right = false);   // a drag over (track, step) cells
+    // dev / video: where things are (the component's px): a step's cell, a row's LEN / SPD / DIR / name (0..3), a tab
+    juce::Point<int> devCellPoint(int track, int step) const { return juce::Point<int>(cellX(step & 15) + cellW() / 2, rowY(track) + rowH() / 2) * kS; }
+    juce::Point<int> devSettingPoint(int track, int what) const;
+    juce::Point<int> devTabPoint(int t) const { return tabRect(t).getCentre() * kS; }
     void devSetting(int track, int what, int delta) { if (touch) touch(track); if (onSetting) onSetting(track, what, delta); repaint(); }
 
 private:
