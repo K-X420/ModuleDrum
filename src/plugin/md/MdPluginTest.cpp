@@ -93,6 +93,7 @@ int main(int argc, char** argv)
     if (const char* v = std::getenv("MD_LFOX_TEST")) return test::mdLfoXTest(env, v);
     if (const char* v = std::getenv("MD_GNDX_TEST")) return test::mdGndXTest(env, v);
     if (const char* v = std::getenv("MD_SEQV_TEST")) return test::mdSeqViewTest(env, v);
+    if (const char* v = std::getenv("MD_SOAK_TEST")) return test::mdSoakTest(env, v);
     if (const char* v = std::getenv("MD_TOOLS_TEST")) return test::mdToolsTest(env, v);
     if (const char* v = std::getenv("MD_BENCH")) return test::mdBench(env, v);
     if (const char* v = std::getenv("MD_DEMO")) return test::mdDemo(env, v);

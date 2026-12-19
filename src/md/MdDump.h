@@ -64,6 +64,10 @@ struct Pattern {
     // all-tracks marks too when every track is copied) and the locks. src must be another object than this one.
     void copySteps(const Pattern& src, int from, int to, int count, int track, int dstTrack);
     void clearSteps(int from, int count, int track);   // track -1: every track and the all-tracks marks
+    // The short (32-step) form has no room for the swing marks of steps 33-64: there they are a new pattern's (every
+    // second step), or none where steps 17-32 have lost most of theirs. Applied on load and on every edit, so that a
+    // short pattern is the same before and after it is saved.
+    void shortFormSwing();
 
     // Monomodule's extras: the plugin's own, a real MD has no room for them. Per track and step:
     //   cond    the trig condition, 0 none (conditionName)

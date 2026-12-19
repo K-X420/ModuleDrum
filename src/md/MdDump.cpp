@@ -371,18 +371,29 @@ void Pattern::copySteps(const Pattern& src, int from, int to, int count, int tra
     }
 }
 
+void Pattern::shortFormSwing()
+{
+    auto upper = [](uint64_t& m) {
+        int n = 0;
+        for (int s = 17; s < 32; s += 2) n += int((m >> s) & 1);
+        m = (m & 0xFFFFFFFFull) | (n >= 4 ? 0xAAAAAAAAull << 32 : 0ull);
+    };
+    upper(swing);
+    for (auto& m : swingPerTrack) upper(m);
+}
+
 void Pattern::clearSteps(int from, int count, int track)
 {
     const bool all = track < 0;
     for (int i = 0; i < count; ++i) {
         const int s = from + i;
         if (s < 0 || s >= 64) continue;
-        if (all) { setBit(accent, s, false); setBit(slide, s, false); setBit(swing, s, false); }
+        if (all) { setBit(accent, s, false); setBit(slide, s, false); setBit(swing, s, s & 1); }   // (a cleared step swings as a new pattern's does: else SWING would do nothing there)
         for (int t = all ? 0 : track; t < (all ? kTracks : track + 1); ++t) {
             if (t < 0 || t >= kTracks) continue;
             setBit(trigs[t], s, false);
             setBit(lockTrigs[t], s, false);
-            setBit(accentPerTrack[t], s, false); setBit(slidePerTrack[t], s, false); setBit(swingPerTrack[t], s, false);
+            setBit(accentPerTrack[t], s, false); setBit(slidePerTrack[t], s, false); setBit(swingPerTrack[t], s, s & 1);
             clearStepLocks(t, s);
             clearStepExtras(t, s);
         }
@@ -493,7 +504,10 @@ bool decodePattern(const uint8_t* msg, size_t n, Pattern& pat)
     r.raw(b, 6);
     p.accentAmount = b[0]; p.length = b[1]; p.doubleTempo = b[2]; p.scale = b[3]; p.kit = b[4]; p.numLockedRows = b[5];
     r.packed(b, kLockRows * kLockRowBytes);
-    for (size_t i = 0; i < kLockRows; ++i) std::memcpy(p.locks[i], b + i * kLockRowBytes, kLockRowBytes);
+    for (size_t i = 0; i < kLockRows; ++i) {
+        std::memcpy(p.locks[i], b + i * kLockRowBytes, kLockRowBytes);
+        std::memset(p.locks[i] + 32, 0xFF, 32);   // (the short form says nothing of steps 33-64: no locks there, not locks of 0)
+    }
     r.packed(b, 12 + 48 * 4);
     p.accentEditAll = be32(b); p.slideEditAll = be32(b + 4); p.swingEditAll = be32(b + 8);
     for (int t = 0; t < kTracks; ++t) {
@@ -502,7 +516,8 @@ bool decodePattern(const uint8_t* msg, size_t n, Pattern& pat)
         p.swingPerTrack[t] = be32(b + 12 + 128 + 4 * t);
     }
     if (!r.ok()) return false;
-    if (r.remaining() > 0) {   // the extended (64-step) form: the upper halves
+    if (r.remaining() == 0) p.shortFormSwing();
+    else {   // the extended (64-step) form: the upper halves
         p.extended = true;
         std::vector<uint8_t> x(kPatExtended);
         r.packed(x.data(), x.size());

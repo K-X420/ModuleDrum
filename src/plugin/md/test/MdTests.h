@@ -16,6 +16,7 @@ int mdSeqTest(TestEnv& env, const char* value);
 int mdLfoXTest(TestEnv& env, const char* value);
 int mdGndXTest(TestEnv& env, const char* value);
 int mdSeqViewTest(TestEnv& env, const char* value);
+int mdSoakTest(TestEnv& env, const char* value);
 int mdRecTest(TestEnv& env, const char* value);
 int mdSongedTest(TestEnv& env, const char* value);
 int mdGroupTest(TestEnv& env, const char* value);
@@ -38,6 +39,7 @@ int mdSeqXTest(TestEnv& env, const char* value);
 int mdTonalScan(TestEnv& env, const char* value);
 int mdEditXTest(TestEnv& env, const char* value);
 int mdDemoSeq(TestEnv& env);
+int mdDemoDub(TestEnv& env);
 int mdDemoReel(TestEnv& env, int which);   // MD_DEMO=reel / reel2
 int mdToolsTest(TestEnv& env, const char* value);
 int mdInputTest(TestEnv& env, const char* value);

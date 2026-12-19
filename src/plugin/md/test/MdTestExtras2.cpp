@@ -190,6 +190,19 @@ int mdXtra2Test(TestEnv& env, const char* value)
         med->devSynPage().devTurn(0, 80);
         med->devHold(-1);
         check(((pat()->trigs[0] >> 6) & 1) && !((pat()->lockTrigs[0] >> 6) & 1), "EXTRAS off: the turn places a trig, as the MD");
+        p.editPattern(0, [&](mnm::mddump::Pattern& x) { x.trigs[0] &= ~bits({10}); x.lockTrigs[0] |= bits({10}); x.setLock(0, 0, 10, 55); });
+        p.editPattern(0, [&](mnm::mddump::Pattern& x) { x.trigs[0] |= bits({10}); });   // as a recorded trig, or a knob on it with EXTRAS off
+        check(((pat()->trigs[0] >> 10) & 1) && !((pat()->lockTrigs[0] >> 10) & 1) && pat()->locks[pat()->lockRow(0, 0)][10] == 55, "a trig on a trigless lock takes it over, with its locks");
+        {   // the swing marks of steps 33-64 through the short form, and after a clear
+            mnm::mddump::Pattern x;
+            x.length = 16; x.swing = 0xAAAAAAAAAAAAAAAAull; x.swingPerTrack[3] = x.swing;
+            for (auto& row : x.locks) std::memset(row, 0xFF, sizeof(row));
+            const auto m = mnm::mddump::encodePattern(x);
+            mnm::mddump::Pattern y;
+            check(mnm::mddump::decodePattern(m.data(), m.size(), y) && y.swing == x.swing && y.swingPerTrack[3] == x.swing && y.swingPerTrack[4] == 0, "a 16-step pattern saved and opened keeps the swing of the steps it can grow to");
+            y.clearSteps(0, 64, -1);
+            check(y.swing == x.swing, "a cleared pattern still swings");
+        }
         setParam(extrasId(), 1.0f);
         // RETRIG: Alt+wheel fades; TIME: Alt+wheel the track's speed
         med->devExtraPaint(0, 2, true, true);   // a retrig on T1's step 1

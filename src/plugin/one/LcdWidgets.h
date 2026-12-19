@@ -79,6 +79,7 @@ public:
                     std::function<void(int)> reset = nullptr, std::function<bool(int)> marked = nullptr);
     void pull();
     bool isCustom() const { return m_custom; }
+    juce::Point<int> devCellPoint(int k) const { return juce::Point<int>((k % 4) * kCell + kCell / 2, overhangRows() + kGridY + (k / 4) * kCell + 16) * kScale; }   // dev/video: knob k
     void devTurn(int k, int v) { m_cells[size_t(k)].setValue(double(v), juce::sendNotificationSync); }   // dev/tests: a turn
     void devClick(int k) { if (m_cells[size_t(k)].onKnobClick) m_cells[size_t(k)].onKnobClick(); }      // dev/tests: a click
     juce::String devTip(int k) { return m_cells[size_t(k)].getTooltip(); }                      // dev/tests

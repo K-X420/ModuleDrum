@@ -133,6 +133,8 @@ void MdProcessor::editPattern(int slot, const std::function<void(mnm::mddump::Pa
     fn(p);
     p.position = slot;
     p.extended = p.extended || p.length > 32;
+    if (!p.extended) p.shortFormSwing();
+    for (int t = 0; t < kTracks; ++t) p.lockTrigs[t] &= ~p.trigs[t];   // a trig placed on a trigless lock (recorded, or EXTRAS off) takes its locks over
     bank->patterns[size_t(slot)] = std::make_shared<const mnm::mddump::Pattern>(p);
     bank->hasPattern[size_t(slot)] = true;
     {

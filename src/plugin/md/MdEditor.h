@@ -275,6 +275,8 @@ public:
     void devMuteKey(int t) { if (m_keys.onMuteKey) m_keys.onMuteKey(t); }
     void devStripPart(MdKitStrip::Part p) { if (m_strip.onPart) m_strip.onPart(p); }
     void devUndo() { undo(); }
+    size_t devUndoDepth() const { return m_undo.size(); }
+    void devForgetUndo() { m_undo.clear(); m_redo.clear(); m_lastCoalesce = -1; }
     void devRedo() { redo(); }
     MdSongEditor& devSongEditor() { return m_songEd; }
     void devOpenMidi(int page = 0) { openMidiPanel(); m_midiPanel.setPage(page); }
@@ -291,6 +293,8 @@ public:
     void devOpenPool() { openPoolPanel(); m_poolPanel.select(2); }
     void devHoldScene(int s) { holdScene(s); }
     one::KnobPage& devSynPage() { return m_syn; }
+    one::KnobPage& devFxPage() { return m_fx; }
+    one::KnobPage& devRoutingPage() { return m_routing; }
     one::KnobPage& devMasterPage() { return m_master; }
     void devOpenSamples() { openSamplePanel(); }
     juce::String devImportClip(const juce::File& f, int onlyTrack) { return importMidiClip(f, onlyTrack); }
@@ -387,6 +391,7 @@ private:
         if (!((p.lockTrigs[t] >> s) & 1)) return;
         for (int q = 0; q < 24; ++q) { const int row = p.lockRow(t, q); if (row >= 0 && p.locks[row][s] <= 127) return; }
         p.lockTrigs[t] &= ~(1ull << s);
+        p.clearStepExtras(t, s);   // (its condition and timing with it)
     }
     void genApply(const juce::String& say);
     juce::String euclidSay() const;   // what the bar says: EUCLID 5, or 5 XOR 3

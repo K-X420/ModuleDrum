@@ -124,7 +124,7 @@ target_link_libraries(MnmMd PRIVATE mdcore mnmlibrary juce::juce_audio_utils juc
 
 # Headless check of ModuleDrum (a development tool, not installed)
 juce_add_console_app(MnmMdTest PRODUCT_NAME "md-plugintest")
-target_sources(MnmMdTest PRIVATE md/MdPluginTest.cpp md/test/MdTestSeq.cpp md/test/MdTestEdit.cpp md/test/MdTestMidi.cpp md/test/MdTestEngine.cpp md/test/MdTestExtras.cpp md/test/MdTestExtras2.cpp md/test/MdTestPool.cpp md/test/MdTestSeqX.cpp md/test/MdTonalScan.cpp md/test/MdTestEditX.cpp md/test/MdTestLfoX.cpp md/test/MdTestGnd.cpp md/test/MdTestSeqView.cpp md/test/MdTestTools.cpp md/test/MdDemo.cpp md/test/MdDemoReel.cpp md/test/MdDemoSeq.cpp ${MNM_MD_PROC_SOURCES} ${MNM_MD_UI_SOURCES})
+target_sources(MnmMdTest PRIVATE md/MdPluginTest.cpp md/test/MdTestSeq.cpp md/test/MdTestEdit.cpp md/test/MdTestMidi.cpp md/test/MdTestEngine.cpp md/test/MdTestExtras.cpp md/test/MdTestExtras2.cpp md/test/MdTestPool.cpp md/test/MdTestSeqX.cpp md/test/MdTonalScan.cpp md/test/MdTestEditX.cpp md/test/MdTestLfoX.cpp md/test/MdTestGnd.cpp md/test/MdTestSeqView.cpp md/test/MdTestSoak.cpp md/test/MdTestTools.cpp md/test/MdDemo.cpp md/test/MdDemoReel.cpp md/test/MdDemoSeq.cpp md/test/MdDemoDub.cpp ${MNM_MD_PROC_SOURCES} ${MNM_MD_UI_SOURCES})
 target_include_directories(MnmMdTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/md)
 target_compile_definitions(MnmMdTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=0
   JucePlugin_Name="ModuleDrum" JUCE_STANDALONE_APPLICATION=1 JucePlugin_VersionString="${PROJECT_VERSION}")

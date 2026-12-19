@@ -121,7 +121,7 @@ void MdEditor::wireKeys()
         const bool lockTrig = before && ((before->lockTrigs[t] >> s) & 1);
         if (lockTrig && !first) return;   // a stroke passes over trigless locks
         doEdit(editSlot(), lockTrig ? "clear trigless lock" : on ? "paint steps" : "erase steps", [&](mnm::mddump::Pattern& p) {
-            if (lockTrig) { p.lockTrigs[t] &= ~(1ull << s); p.clearStepLocks(t, s); }   // a click on one takes it off
+            if (lockTrig) { p.lockTrigs[t] &= ~(1ull << s); p.clearStepLocks(t, s); p.clearStepExtras(t, s); }   // a click on one takes it off
             else if (on) p.trigs[t] |= 1ull << s;
             else { p.trigs[t] &= ~(1ull << s); p.clearStepLocks(t, s); p.clearStepExtras(t, s); }
         }, 20000 + (m_paintStroke & 0xFFFF));

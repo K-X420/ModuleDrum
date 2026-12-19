@@ -38,6 +38,10 @@ rendered by the plugin: `src/plugin/md/test/MdDemo.cpp`.
 while it plays, then directions, locks, conditions, retrigs, sound locks, the GND machines and the scenes' crossfader,
 written in code and rendered by the plugin (`src/plugin/md/test/MdDemoSeq.cpp`).
 
+**Watch:** [a dub techno track](docs/video/ModuleDrum-dub.mp4) (a minute, played in song mode): chords into the delay, a beat from
+GENERATE, trigs and slides painted in, the mixer, the new LFO shapes and the scenes, all worked by mouse and keys
+(`src/plugin/md/test/MdDemoDub.cpp`).
+
 **Also:** two 30-second videos, a genre on every pattern, each with its own kit, tempo and colours, also written in code
 and rendered by the plugin (`src/plugin/md/test/MdDemoReel.cpp`):
 [reel 1](docs/video/ModuleDrum-reel1.mp4) (ambient techno, future garage, dembow, Jersey club, footwork, jungle, drum and

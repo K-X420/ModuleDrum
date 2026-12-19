@@ -200,6 +200,9 @@ public:
     void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     bool keyPressed(const juce::KeyPress& k) override;
     void close() { setVisible(false); if (onClose) onClose(); }
+    juce::Point<int> devFaderPoint(int t, int level) const { const auto r = faderRect(t); return juce::Point<int>(r.getCentreX(), r.getBottom() - 2 - juce::roundToInt(level * (r.getHeight() - 4) / 127.0)) * kS; }   // dev/video
+    juce::Point<int> devPanPoint(int t, int pan) const { const auto r = panRect(t); return juce::Point<int>(r.getX() + 1 + juce::roundToInt(pan * (r.getWidth() - 3) / 127.0), r.getCentreY()) * kS; }
+    juce::Point<int> devButtonPoint(int t, bool solo) const { return buttonRect(t, solo).getCentre() * kS; }
 private:
     struct Hit { int track = -1; What what = Select; };
     Hit hitAt(juce::Point<int> lcd) const;

@@ -64,7 +64,7 @@ TEST_CASE(mddump_pattern_roundtrip)
         CHECK(back.trigs[0] == p.trigs[0]);
         CHECK_EQ(back.trigCount(0), extended ? 4 : 2);
         CHECK_EQ(back.lockRow(2, 2), 1);
-        CHECK_EQ(int(back.locks[1][40]), extended ? 12 : 0);
+        CHECK_EQ(int(back.locks[1][40]), extended ? 12 : 0xFF);   // (short: no lock there, not a lock of 0)
         CHECK(encodePattern(back) == bytes);
     }
     CHECK_EQ(patternSlotName(0), std::string("A01"));

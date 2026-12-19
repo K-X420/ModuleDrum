@@ -384,7 +384,7 @@ void KnobPage::paint(juce::Graphics& g)
     const auto badge = fit(spec::kFontBold8, m_badge, juce::jmax(0, badgeRoom));
     if (badge.isNotEmpty()) {
         const int bw = LcdCanvas::textWidth(spec::kFontBold8, badge.toRawUTF8()) + 4;
-        cv.fillRect(kLcdW - bw - 1, oy + 1, bw, kTitleH - 2, false);
+        cv.fillRect(kLcdW - bw - 1, oy, bw, kTitleH, false);   // (the bar's full height: the letters are as tall as the bar less a row each side)
         cv.text(spec::kFontBold8, badge.toRawUTF8(), kLcdW - bw + 1, oy + 1, true);
     }
     for (int k = 0; k < 8; ++k) {

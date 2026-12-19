@@ -9,7 +9,7 @@ The library the checks write to is a temporary folder (MNM_LIBRARY_DIR), never y
 import argparse, glob, os, subprocess, sys, tempfile
 
 SUITES = ['GROUP', 'SEQ', 'EDIT', 'GRID', 'REC', 'SONGED', 'MIDI', 'MIXER', 'CTR', 'PARITY', 'OSCHECK', 'SYNC', 'SCENE', 'RATE', 'FOUR',
-          'RAM', 'XTRA', 'XTRA2', 'POOL', 'SEQX', 'EDITX', 'LFOX', 'GNDX', 'SEQV', 'TOOLS', 'INPUT', 'TICK', 'STRIP', 'ARROW']
+          'RAM', 'XTRA', 'XTRA2', 'POOL', 'SEQX', 'EDITX', 'LFOX', 'GNDX', 'SEQV', 'TOOLS', 'INPUT', 'TICK', 'STRIP', 'ARROW', 'SOAK']
 
 
 def find_exe(build):
@@ -34,7 +34,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='md-tests-') as tmp:
         base = dict(os.environ, MNM_LIBRARY_DIR=os.path.join(tmp, 'library'))
         for name in args.only or SUITES:
-            value = '1'
+            value = '20' if name == 'SOAK' else '1'   # (SOAK: how many rounds)
             if name == 'ARROW':
                 if not args.kits:
                     print(f'{name:8} skipped (no --kits)')
