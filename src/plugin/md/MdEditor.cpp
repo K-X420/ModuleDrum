@@ -89,7 +89,7 @@ MdEditor::MdEditor(MdProcessor& p)
         bindMasterFx(m_masterTab);
     }
     m_mixer.setTooltip("Mixer: level, pan, mute (M) and solo (S) of every track. Alt: the mute groups (Alt+click M: next)");
-    m_songEd.setTooltip("Song editor. UP / DOWN: a row. ENTER: start there (or play it next). CTRL+DOWN / UP: insert / delete a row. CTRL+C / V: copy / paste a row");
+    m_songEd.setTooltip("Song editor. Click the song's number for the list, its name to type one, a block of the map for its row. UP / DOWN: a row. ENTER: start there (or play it next). CTRL+DOWN / UP: insert / delete a row. CTRL+C / V: copy / paste a row");
     m_midiPanel.setTooltip("MIDI settings");
     addChildComponent(m_mixer);
     m_mixer.setWantsKeyboardFocus(true);
@@ -1008,7 +1008,10 @@ void MdEditor::timerCallback()
                 MdProcessor::RecordedEdit re;
                 while (m_proc.takeRecordedEdit(re)) { m_undo.push_back({re.slot, re.before, re.after, "recording"}); m_redo.clear(); m_lastCoalesce = -1; }
                 if (m_proc.recording()) m_seqBar.repaint();   // the blinking dot
-                if (m_songEd.isVisible()) m_songEd.repaint();
+                if (m_songEd.isVisible()) {   // the SONG knob's song, as it plays
+                    const int sl = juce::jlimit(0, 31, int(std::lround(m_proc.apvts.getRawParameterValue(songId())->load())));
+                    if (sl != m_songEd.slot()) m_songEd.show(sl); else m_songEd.repaint();
+                }
                 if (m_mixer.isVisible()) m_mixer.repaint();   // the meters
                 m_seqView.follow();   // the playing steps (and the page, playing)
             }

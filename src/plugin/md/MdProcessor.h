@@ -26,6 +26,7 @@
 #include "MdKit.h"
 #include "MdMixEngine.h"
 #include "MdSequencer.h"
+#include "MdSongWalk.h"
 #include "MdVoiceEngine.h"
 
 namespace mnm::plugin::md {
@@ -252,6 +253,7 @@ public:
     int seqLength() const { return m_seqLenUi.load(); }       // the pattern's length (steps)
     int seqPattern() const { return m_seqPatternUi.load(); }  // the playing (or next, when stopped) pattern slot, -1 = none
     uint64_t seqTrigs(int t) const { return m_seqTrigsUi[size_t(t)].load(); }   // that pattern's trig steps of track t
+    double songClock() const { return m_songClockUi.load(); }   // SONG: the clocks (24 a quarter note) it has played, -1 = not playing
     int seqSongRow() const { return m_seqRowUi.load(); }      // SONG: the playing row, -1 = none
     // PLAY: the plugin's own transport, from the start of the pattern / song, at the plugin's tempo, while the host's
     // transport is stopped (the host's always wins: starting it ends this)
@@ -443,8 +445,7 @@ private:
         double endClock() const { return origin + double(steps) * player.clocksPerStep(); }
     };
     Segment m_seg, m_prevSeg;
-    struct SongCursor { int row = 0; std::array<int16_t, 256> loops{}; };   // the next row; each LOOP row's jumps so far
-    SongCursor m_cursor;
+    mnm::md::SongCursor m_cursor;
     int m_patternSeen = -1, m_seqQueued = -1, m_modeSeen = -1, m_songSeen = -1;
     std::atomic<float>* m_seqMode = nullptr;
     std::atomic<float>* m_songParam = nullptr;
@@ -453,6 +454,7 @@ private:
     std::atomic<float> m_beatUi{0.0f};
     std::array<std::atomic<int8_t>, 16> m_chain{};
     std::atomic<int> m_chainLen{0};
+    std::atomic<double> m_songClockUi{-1.0};
     std::atomic<int> m_songStart{0}, m_songCue{-1};
     std::atomic<bool> m_songRelocate{false};
     int m_chainPos = 0;   // audio thread: the chain's playing entry

@@ -193,7 +193,7 @@ juce::Result LibraryModel::saveMdPatterns(const juce::String& projectId, const m
         const mnm::mddump::Song* old = nullptr;
         for (const auto& o : d.songs) if (o.position == s.position) old = &o;
         if (old && mnm::mddump::encodeSong(*old) == mnm::mddump::encodeSong(s)) continue;
-        if (!old && s.rows.empty()) continue;
+        if (!old && s.rows.empty() && s.name.empty()) continue;
         mnm::mdproject::putSong(d, s.position, s);
         changes.add("Song " + juce::String(s.position + 1).paddedLeft('0', 2) + (old ? " edited" : " added") + " in the plugin");
     }

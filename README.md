@@ -144,7 +144,9 @@ patterns along.
 | Undo / redo | Ctrl+Z / Ctrl+Shift+Z (also in MENU) |
 | Live recording | **REC**, then play: notes and track keys go onto the nearest step, knob turns become locks |
 | Length, speed, swing, accent, kit | The OUTPUT panel's **PATTERN** tab |
-| Songs | MODE = SONG on the OUT tab; MENU > EDIT SONG to edit its rows. In the editor (as the MD): **Up / Down** pick a row, **Enter** starts there (or, while playing, plays it next), **Ctrl+Down / Up** insert / delete a row, **Ctrl+C / V** copy / paste a row. A LOOP to a later row is a JUMP, to its own row a HALT |
+| Songs | MODE = SONG on the OUT tab; MENU > EDIT SONG to edit its rows. In the editor (as the MD): **Up / Down** pick a row, **Enter** starts there (or, while playing, plays it next), **Ctrl+Down / Up** insert / delete a row, **Ctrl+C / V** copy / paste a row. A LOOP to a later row is a JUMP, to its own row a HALT. **BARS** is a row's length, **AT** when it first plays; the playing row's REP counts (2/4: the second of four times), and the title bar shows the bar and beat next to the song's length |
+| The song map | The strip above the buttons: a block per row, as wide as the row is long, brackets over what a LOOP repeats, dotted blocks for rows the song never reaches. Click a block to go to its row |
+| The 32 songs | In the song editor's title bar: the arrows change the song (the SONG knob follows), a click on **SONG 01** lists them all and can copy, paste and clear, a click on the name types a new one (16 letters, **Enter**) |
 | Patterns as Ableton MIDI clips | **Drag the PTN box** (the whole pattern) or **the track box** (T1 BD: that track) onto an Ableton track: a clip of its trigs (accents as velocity, locks as CCs) |
 | MIDI clips into patterns | **Drop a .mid clip** (from Ableton) on the plugin: its notes go onto the tracks by the note map (velocity 112+ = accent, the CC map's controllers = locks); dropped **on a track key**, every note goes onto that track |
 | Resample a track | MENU > SAMPLES, pick a slot, **RESAMPLE Tn**: the selected track's sound rendered into it |

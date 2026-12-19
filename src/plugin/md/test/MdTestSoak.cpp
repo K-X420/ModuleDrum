@@ -60,6 +60,7 @@ juce::String malformed(const dd::Pattern& p)
     for (int t = 0; t < 16; ++t) {
         for (int q = 0; q < 24; ++q) rows += int((p.lockMasks[t] >> q) & 1);
         if (p.trigs[t] & p.lockTrigs[t]) return "T" + juce::String(t + 1) + " has a trig and a trigless lock on one step";
+        if (!p.extended && ((p.trigs[t] | p.lockTrigs[t]) >> 32)) return "T" + juce::String(t + 1) + " has steps past 32, in a pattern that cannot save them";
         if (p.trackLen[t] > 64) return "T" + juce::String(t + 1) + " length " + juce::String(int(p.trackLen[t]));
         if (p.trackSpeed[t] >= dd::kTrackSpeeds || p.trackDir[t] >= dd::kTrackDirs || p.trackCond[t] >= dd::kConditions) return "T" + juce::String(t + 1) + " speed / direction / condition out of range";
         for (int s = 0; s < 64; ++s) {

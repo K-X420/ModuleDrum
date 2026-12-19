@@ -7,6 +7,7 @@
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "MdLibrary.h"
+#include "MdSongWalk.h"
 #include "one/LcdDraw.h"
 
 namespace mnm::plugin::md {
@@ -106,10 +107,18 @@ public:
     std::function<int()> playingRow;      // -1 none
     std::function<int()> defaultPattern;  // the pattern a new row plays
     std::function<int(int)> patternLength;
+    std::function<int(const mnm::mddump::SongRow&)> passClocks;   // one pass of a pattern row, in clocks
+    struct Clock { double song = -1, row = -1; };                 // the clocks played: of the song, of its playing row (-1 none)
+    std::function<Clock()> clock;
+    struct Tempo { double bpm = 120; bool rows = false; };        // rows: the rows' own tempos count
+    std::function<Tempo()> tempo;
+    std::function<void(int slot)> selectSong;                     // another song: the SONG knob goes there too
+    std::function<std::shared_ptr<const mnm::mddump::Song>(int slot)> songAt;   // the song list
     std::function<void()> onClose;
     std::function<void(int row)> onEnter;   // ENTER on a row: start there (stopped) / play it next (playing)
     std::function<int()> startRow, cuedRow; // the filled / hollow arrows (-1 none)
-    void open(int slot) { m_slot = slot; m_sel = -1; m_scroll = 0; setVisible(true); toFront(true); repaint(); }
+    void show(int slot) { finishName(false); m_slot = slot; m_sel = -1; m_scroll = 0; repaint(); }   // that song in the open view
+    void open(int slot) { show(slot); setVisible(true); toFront(true); repaint(); }
     mnm::mddump::SongRow m_rowClip; bool m_hasRowClip = false;   // Ctrl+C / Ctrl+V of a row
     int slot() const { return m_slot; }
     void paint(juce::Graphics&) override;
@@ -119,13 +128,31 @@ public:
     void mouseDoubleClick(const juce::MouseEvent&) override;
     void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     bool keyPressed(const juce::KeyPress& k) override;
-    enum Col { Num, Ptn, Rep, Start, End, Tempo, Mutes, kCols };
+    void focusLost(FocusChangeType) override { finishName(true); }
+    enum Col { Num, Ptn, Rep, Start, End, RowTempo, Mutes, Bars, At, kCols };
+    enum Title { NoTitle, PrevSong, SongNum, NextSong, SongName };   // the title bar's parts
+    juce::Rectangle<int> titleRect(Title t) const;                  // LCD px
+    juce::Point<int> devMapPoint(int row);                          // dev/tests: the middle of a row's block on the map
+    juce::String devRowText(int row, Col c);                        // dev/tests: the REP / BARS / AT cells, the title's right side (row -1)
+    void songMenuAction(int r);   // 1..32 a song, 101 rename, 102 copy, 103 paste, 104 clear
 private:
-    struct Hit { int row = -1, col = -1, mute = -1, button = -1; bool close = false; };
+    struct Hit { int row = -1, col = -1, mute = -1, button = -1; bool close = false; Title title = NoTitle; int map = -1; };
     Hit hitAt(juce::Point<int> lcd) const;
     int rowsVisible() const;
     int value(const mnm::mddump::SongRow& r, int col) const;
     void setValue(int row, int col, int v, int coalesce);
+    const mnm::md::SongTiming& timing(const mnm::mddump::Song& s);   // the rows' lengths and times, worked out when they change
+    std::vector<int> mapX(const mnm::mddump::Song& s);               // the map: where each row's block starts (and the end)
+    void drawMap(one::LcdCanvas& cv, const mnm::mddump::Song& s, int y, int playing);
+    juce::String repText(const mnm::mddump::SongRow& r, int row, int playing);
+    juce::String barsText(int row) const, atText(int row) const, positionText() const, totalText() const;
+    void select(int row);
+    void songMenu();
+    void beginName();
+    void finishName(bool commit);
+    mnm::md::SongTiming m_timing; std::vector<int> m_timingKey, m_pass;
+    mnm::mddump::Song m_songClip; bool m_hasSongClip = false;
+    bool m_naming = false; juce::String m_name;
     void rowMenu(int row);
     void rowOp(int op, int row);   // 0 +pattern after, 1 +LOOP after, 2 +END after, 3 delete, 4 up, 5 down, 6 duplicate, 7 +pattern before
     int m_slot = 0, m_sel = -1, m_scroll = 0;

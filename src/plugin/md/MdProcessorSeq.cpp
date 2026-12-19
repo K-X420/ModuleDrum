@@ -51,7 +51,7 @@ void MdProcessor::setBankSong(int slot, std::shared_ptr<const mnm::mddump::Song>
     if (!cur) { bank->patterns.resize(128); bank->kits.resize(64); bank->songs.resize(32); m_bankName = "PLUGIN"; }
     if (s) { bank->songs[size_t(slot)] = *s; bank->songs[size_t(slot)].position = slot; }
     else bank->songs[size_t(slot)] = {};
-    bank->hasSong[size_t(slot)] = s && !s->rows.empty();
+    bank->hasSong[size_t(slot)] = s && (!s->rows.empty() || !s->name.empty());
     m_songEdited.store(true);
     {
         const juce::SpinLock::ScopedLockType l(m_bankLock);
@@ -132,7 +132,9 @@ void MdProcessor::editPattern(int slot, const std::function<void(mnm::mddump::Pa
     }
     fn(p);
     p.position = slot;
-    p.extended = p.extended || p.length > 32;
+    uint64_t owners = 0;
+    for (int t = 0; t < kTracks; ++t) owners |= p.trigs[t] | p.lockTrigs[t];
+    p.extended = p.extended || p.length > 32 || (owners >> 32) != 0;   // steps past 32 (past the end too) are only saved in the 64-step form
     if (!p.extended) p.shortFormSwing();
     for (int t = 0; t < kTracks; ++t) p.lockTrigs[t] &= ~p.trigs[t];   // a trig placed on a trigless lock (recorded, or EXTRAS off) takes its locks over
     bank->patterns[size_t(slot)] = std::make_shared<const mnm::mddump::Pattern>(p);
@@ -179,7 +181,7 @@ void MdProcessor::setPatternBank(const juce::String& projectId, const juce::Stri
         if (k.position >= 0 && k.position < 64) { bank->kits[size_t(k.position)] = k; bank->hasKit[size_t(k.position)] = true; }
     bank->songs.resize(32);
     for (const auto& s : dump.songs)
-        if (s.position >= 0 && s.position < 32 && !s.rows.empty()) { bank->songs[size_t(s.position)] = s; bank->hasSong[size_t(s.position)] = true; }
+        if (s.position >= 0 && s.position < 32 && (!s.rows.empty() || !s.name.empty())) { bank->songs[size_t(s.position)] = s; bank->hasSong[size_t(s.position)] = true; }
     {
         const juce::SpinLock::ScopedLockType l(m_bankLock);
         m_bankOld = std::move(m_bank);   // the audio thread may still hold it this block
@@ -312,20 +314,8 @@ void MdProcessor::seqNext(double origin, const SeqBank* bank, const std::shared_
     const int sl = juce::jlimit(0, 31, int(std::lround(m_songParam->load())));
     const mnm::mddump::Song* s = bank && bank->hasSong[size_t(sl)] ? &bank->songs[size_t(sl)] : nullptr;
     if (const int cue = m_songCue.exchange(-1); cue >= 0) m_cursor.row = cue;   // a cued row plays next
-    for (int guard = 0; s && guard < 4096; ++guard) {
-        auto& cur = m_cursor;
-        if (cur.row < 0 || cur.row >= int(s->rows.size()) || cur.row >= 256) break;
-        const auto* r = s->rows[size_t(cur.row)].bytes;
-        if (r[0] == 0xFF) break;   // END
-        if (r[0] == 0xFE) {        // LOOP
-            if (r[3] == cur.row) break;   // HALT
-            auto& n = cur.loops[size_t(cur.row)];
-            if (r[2] == 0 || n < r[2]) { ++n; cur.row = r[3]; }
-            else { n = 0; ++cur.row; }
-            continue;
-        }
-        const int row = cur.row++;
-        if (r[0] >= 128) continue;
+    if (const int row = s ? mnm::md::songNextRow(*s, m_cursor) : -1; row >= 0) {
+        const auto* r = s->rows[size_t(row)].bytes;
         seqStart(m_seg, r[0], r[8], r[9], 0, uint16_t((r[4] << 8) | r[5]), origin, bank, hold, atEnginePos);
         m_seg.steps = int64_t(m_seg.player.span()) * (int(r[2]) + 1);
         m_seg.row = row;
@@ -346,22 +336,9 @@ int MdProcessor::songPeekPattern(const SeqBank* bank) const
 {
     const int sl = juce::jlimit(0, 31, int(std::lround(m_songParam->load())));
     if (!bank || !bank->hasSong[size_t(sl)]) return -1;
-    const auto& s = bank->songs[size_t(sl)];
     auto cur = m_cursor;
-    for (int guard = 0; guard < 4096; ++guard) {
-        if (cur.row < 0 || cur.row >= int(s.rows.size()) || cur.row >= 256) return -1;
-        const auto* r = s.rows[size_t(cur.row)].bytes;
-        if (r[0] == 0xFF) return -1;
-        if (r[0] == 0xFE) {
-            if (r[3] == cur.row) return -1;
-            auto& n = cur.loops[size_t(cur.row)];
-            if (r[2] == 0 || n < r[2]) { ++n; cur.row = r[3]; } else { n = 0; ++cur.row; }
-            continue;
-        }
-        if (r[0] >= 128) { ++cur.row; continue; }
-        return r[0];
-    }
-    return -1;
+    const int row = mnm::md::songNextRow(bank->songs[size_t(sl)], cur);
+    return row >= 0 ? bank->songs[size_t(sl)].rows[size_t(row)].bytes[0] : -1;
 }
 
 void MdProcessor::applyKitSwitch()
@@ -475,6 +452,7 @@ void MdProcessor::scheduleSequencer(int n, double ratio)
             m_freeClock += n * cpsFree;
         }
         if (m_seqRunning) seqStop();
+        m_songClockUi.store(-1.0);
         m_prevSeg.valid = false;
         if (!song && (m_seqQueued >= 0 || m_seg.slot < 0)) {
             if ((m_pcMode.load() & 2) && m_seqQueued >= 0 && m_seqQueued != m_pcLastSent && pcOutChannel() >= 0) {   // PRG CHANGE OUT: a select while stopped
@@ -517,6 +495,7 @@ void MdProcessor::scheduleSequencer(int n, double ratio)
         } else {
             m_cursor = {};
             m_cursor.row = m_songStart.load();   // from the start row (ENTER on a row while stopped)
+            if (!bank || m_cursor.row >= int(bank->songs[size_t(songSlot)].rows.size())) m_cursor.row = 0;   // a row this song does not have
             seqNext(0.0, bank.get(), bank, -1.0, true);
             for (int guard = 0; guard < 100000 && m_seg.valid && m_seg.steps >= 0 && m_seg.endClock() <= c0; ++guard)
                 seqNext(m_seg.endClock(), bank.get(), bank, -1.0, true);
@@ -595,6 +574,7 @@ void MdProcessor::scheduleSequencer(int n, double ratio)
         m_seqStepIndexUi.store(-1);
         m_seqPosUi.store(-1.0);
     }
+    m_songClockUi.store(song && m_seg.valid ? c1 : -1.0);   // a song plays from the start of the timeline
 }
 
 // ---------------------------------------------------------------------------------------------- live recording

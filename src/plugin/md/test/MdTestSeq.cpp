@@ -11,6 +11,7 @@
 #include "MdMidiExport.h"
 #include "MdMachineText.h"
 #include "MdTests.h"
+#include "MdHands.h"
 
 namespace mnm::plugin::md::test {
 
@@ -325,6 +326,87 @@ int mdSongedTest(TestEnv& env, const char* value)
     } else {
         std::printf("  skip the library save (set MNM_LIBRARY_DIR to a scratch folder)\n");
     }
+    {   // the page's new parts, worked with the mouse and keys: the song list, the name, the map, the lengths and times
+        med->setVisible(true);   // (only so that its parts can be found under a point)
+        Hands hand(*med);
+        const auto at = [&](juce::Point<int> q) { return med->getLocalPoint(&se, q); };
+        const auto title = [&](MdSongEditor::Title t) { return at(se.titleRect(t).getCentre() * MdSongEditor::kS); };
+        head.playing = false; { juce::MidiBuffer mm; buf.clear(); p.processBlock(buf, mm); }
+        check(se.devRowText(0, MdSongEditor::Bars) == "2" && se.devRowText(0, MdSongEditor::At) == "0:00", "A01 X2: 2 bars, from 0:00");
+        check(se.devRowText(-1, MdSongEditor::Num) == "4 BARS  0:08", "the song: 4 bars, 8 s at 120 (" + se.devRowText(-1, MdSongEditor::Num) + ")");
+        hand.click(title(MdSongEditor::SongName));
+        for (const char c : std::string("Dub No.1xx")) se.keyPressed(juce::KeyPress(c, {}, juce::juce_wchar(c)));
+        for (int i = 0; i < 2; ++i) se.keyPressed(juce::KeyPress(juce::KeyPress::backspaceKey));
+        se.keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+        check(p.bankSong(0)->name == "DUB NO.1" && std::memcmp(p.bankSong(0)->nameRaw, "DUB NO.1\0\0", 10) == 0, "a name typed");
+        hand.click(title(MdSongEditor::SongName)); se.keyPressed(juce::KeyPress('Z', {}, 'Z')); se.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+        check(p.bankSong(0)->name == "DUB NO.1" && se.isVisible(), "ESC leaves the name (and the page open)");
+        {   // saved and opened
+            juce::MemoryBlock mb; p.getStateInformation(mb);
+            auto p2 = std::make_unique<MdProcessor>(); p2->setStateInformation(mb.getData(), int(mb.getSize()));
+            check(p2->bankSong(0) && p2->bankSong(0)->name == "DUB NO.1", "the name comes back with the set");
+        }
+        se.songMenuAction(102);
+        hand.click(title(MdSongEditor::NextSong));
+        check(se.slot() == 1 && int(std::lround(p.apvts.getRawParameterValue(songId())->load())) == 1, "the arrow: song 02, the SONG knob with it");
+        se.songMenuAction(103);
+        check(p.bankSong(1) && p.bankSong(1)->rows.size() == 3 && p.bankSong(1)->name == "DUB NO.1" && p.bankSong(1)->position == 1, "the song pasted there");
+        se.songMenuAction(104);
+        check(!p.bankSong(1), "and cleared");
+        med->devUndo();
+        check(p.bankSong(1) && p.bankSong(1)->rows.size() == 3, "undo brings it back");
+        med->devUndo();
+        check(!p.bankSong(1), "and once more: empty as before");
+        hand.click(title(MdSongEditor::PrevSong));
+        hand.click(title(MdSongEditor::PrevSong));
+        check(se.slot() == 31, "the other arrow goes round to song 32");
+        se.songMenuAction(1);
+        check(se.slot() == 0, "a song from the list");
+        p.editSong(0, [&](mnm::mddump::Song& s) { s.rows.insert(s.rows.begin() + 1, row(3, 5, 0, 0, 8)); });   // A04 x6, half a bar
+        hand.click(at(se.devMapPoint(1)));
+        se.keyPressed(juce::KeyPress('C', juce::ModifierKeys::ctrlModifier, 0));   // the row the map's block chose
+        se.keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+        se.keyPressed(juce::KeyPress('V', juce::ModifierKeys::ctrlModifier, 0));
+        check(p.bankSong(0)->rows[0].bytes[0] == 3, "a click on the map picks its row");
+        med->devUndo();
+        // the timing against the sequencer itself: random songs, each row's start as it plays and as the page says
+        juce::Random rnd(7);
+        p.editPattern(1, [](mnm::mddump::Pattern& x) { x.length = 24; x.doubleTempo = 1; });
+        p.editPattern(2, [](mnm::mddump::Pattern& x) { x.length = 12; x.doubleTempo = 2; });
+        int bad = 0, songs = 0, starts = 0;
+        for (int round = 0; round < 40; ++round) {
+            head.playing = false; { juce::MidiBuffer mm; buf.clear(); p.processBlock(buf, mm); }
+            p.editSong(0, [&](mnm::mddump::Song& s) {
+                s.rows.clear();
+                const int n = 2 + rnd.nextInt(5);
+                for (int i = 0; i < n; ++i) {
+                    if (i > 0 && rnd.nextInt(3) == 0) s.rows.push_back(row(0xFE, rnd.nextInt(8) == 0 ? 0 : 1 + rnd.nextInt(2), rnd.nextInt(n + 1), 0, 0));
+                    else { const int a = rnd.nextInt(12); s.rows.push_back(row(rnd.nextInt(4), rnd.nextInt(2), 0, a, rnd.nextInt(3) ? a + 1 + rnd.nextInt(8) : 0)); }
+                }
+            });
+            const auto sg = p.bankSong(0);
+            std::vector<int> pass;
+            for (const auto& r : sg->rows) pass.push_back(r.bytes[0] < 128 ? mnm::md::songPassClocks(r, p.bankPattern(r.bytes[0]).get()) : 0);
+            const auto t = mnm::md::songTiming(*sg, pass, 120, false);
+            std::vector<double> seen(sg->rows.size(), -1);
+            head.ppq = 0; head.playing = true;
+            double ended = -1;
+            for (int i = 0; i < int(1500 * 1000 / block) && ended < 0; ++i) {
+                juce::MidiBuffer mm; buf.clear(); p.processBlock(buf, mm); head.ppq += block / 1000.0 / 24.0;
+                const int r = p.seqSongRow();
+                if (r >= 0 && seen[size_t(r)] < 0) seen[size_t(r)] = p.songClock() - p.seqPosition();
+                if (r < 0) ended = head.ppq * 24;
+            }
+            const double ran = head.ppq * 24;
+            for (size_t i = 0; i < seen.size(); ++i)
+                if (seen[i] >= 0 ? std::abs(seen[i] - t.rows[i].at) > 0.01 : t.rows[i].at >= 0 && t.rows[i].at < ran - 1) ++bad;
+                else if (seen[i] >= 0) ++starts;
+            if (t.endless ? ended >= 0 : (ended >= 0 ? std::abs(ended - t.clocks) > block / 1000.0 + 0.5 : t.clocks < ran - 1)) ++bad;
+            ++songs;
+        }
+        check(bad == 0 && starts > 80, juce::String(songs) + " random songs play as the page says (" + juce::String(starts) + " row starts, " + juce::String(bad) + " wrong)");
+        head.playing = false; { juce::MidiBuffer mm; buf.clear(); p.processBlock(buf, mm); }
+    }
     if (argc > 3) {
         se.edit("tempo", [&](mnm::mddump::Song& s) { s.rows[0].bytes[6] = uint8_t((128 * 24) >> 8); s.rows[0].bytes[7] = uint8_t(128 * 24); s.rows[0].bytes[5] = 0x05; }, -1);
         med->refresh();
@@ -333,20 +415,26 @@ int mdSongedTest(TestEnv& env, const char* value)
         juce::PNGImageFormat pf;
         if (auto st = std::unique_ptr<juce::FileOutputStream>(png.createOutputStream())) pf.writeImageToStream(img, *st);
     }
-    if (argc > 3) {   // a snapshot: a pattern row, a LOOP, a JUMP, a HALT; the start row and a cued row marked
-        p.editSong(0, [](mnm::mddump::Song& s) {
-            auto row = [](int ptn) { mnm::mddump::SongRow r; r.bytes[0] = uint8_t(ptn); r.bytes[9] = 16; r.bytes[6] = r.bytes[7] = 0xFF; return r; };
-            mnm::mddump::SongRow loop; loop.bytes[0] = 0xFE; loop.bytes[2] = 2; loop.bytes[3] = 0;
-            mnm::mddump::SongRow jump; jump.bytes[0] = 0xFE; jump.bytes[3] = 5;
-            mnm::mddump::SongRow halt; halt.bytes[0] = 0xFE; halt.bytes[3] = 4;
-            s.rows = {row(0), row(1), loop, jump, halt, row(2)};
+    if (argc > 3) {   // snapshots: a song with loops, a JUMP over a row and an END, playing; the start row and a cued row marked
+        p.editSong(0, [&](mnm::mddump::Song& s) {
+            s.rows = {row(0, 3, 0, 0, 16), row(1, 1, 0, 0, 24), row(0xFE, 1, 1, 0, 0), row(0xFE, 2, 0, 0, 0), row(0xFE, 0, 6, 0, 0), row(8, 0, 0, 0, 16), row(2, 7, 0, 0, 12), row(16, 1, 0, 0, 16), row(0xFF, 0, 0, 0, 0)};
+            s.rows[6].bytes[4] = 0xF0; s.rows[6].bytes[5] = 0x05; s.rows[7].bytes[6] = uint8_t((132 * 24) >> 8); s.rows[7].bytes[7] = uint8_t(132 * 24);
         });
-        p.setSongStartRow(1); p.cueSongRow(5);
-        med->devOpenSong(0); med->refresh();
-        auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f);
-        juce::File png{juce::String(argv[3])}; png.deleteFile();
-        juce::PNGImageFormat pf;
-        if (auto st = std::unique_ptr<juce::FileOutputStream>(png.createOutputStream())) pf.writeImageToStream(img, *st);
+        p.setSongStartRow(0);
+        med->devOpenSong(0);
+        head.ppq = 0; head.playing = true;
+        for (int i = 0; i < int(1000 * 24 * 10.5 / block); ++i) { juce::MidiBuffer mm; buf.clear(); p.processBlock(buf, mm); head.ppq += block / 1000.0 / 24.0; }
+        p.cueSongRow(7);
+        se.keyPressed(juce::KeyPress(juce::KeyPress::downKey)); se.keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+        for (int shot = 0; shot < 2; ++shot) {
+            if (shot) { se.songMenuAction(101); se.keyPressed(juce::KeyPress('X', {}, 'X')); p.editSong(0, [](mnm::mddump::Song& s) { const auto r = s.rows; for (int k = 0; k < 4; ++k) s.rows.insert(s.rows.begin(), r.begin(), r.end() - 1); }); }
+            med->refresh();
+            auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f);
+            juce::File png{juce::String(argv[3])}; if (shot) png = png.getSiblingFile(png.getFileNameWithoutExtension() + "2.png");
+            png.deleteFile();
+            juce::PNGImageFormat pf;
+            if (auto st = std::unique_ptr<juce::FileOutputStream>(png.createOutputStream())) pf.writeImageToStream(img, *st);
+        }
     }
     std::printf(fails ? "SONGED TEST FAILED (%d)\n" : "SONGED TEST OK\n", fails);
     return fails ? 1 : 0;

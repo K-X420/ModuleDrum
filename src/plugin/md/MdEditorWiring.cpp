@@ -735,6 +735,17 @@ void MdEditor::wireSongEditor()
     m_songEd.startRow = [this] { return m_proc.songStartRow(); };
     m_songEd.cuedRow = [this] { return m_proc.songCue(); };
     m_songEd.patternLength = [this](int p) { const auto pat = m_proc.bankPattern(p); return pat ? juce::jlimit(1, 64, int(pat->length)) : 16; };
+    m_songEd.passClocks = [this](const mnm::mddump::SongRow& r) { const auto pat = m_proc.bankPattern(r.bytes[0]); return mnm::md::songPassClocks(r, pat.get()); };
+    m_songEd.clock = [this] { return MdSongEditor::Clock{m_proc.songClock(), m_proc.seqPosition()}; };
+    m_songEd.tempo = [this] {   // the rows' tempos count under the plugin's own PLAY, SYNC off
+        return MdSongEditor::Tempo{m_proc.tempo(), m_proc.apvts.getRawParameterValue(bpmSyncId())->load() < 0.5f && !m_proc.hostPlaying()};
+    };
+    m_songEd.songAt = [this](int s) { return m_proc.bankSong(s); };
+    m_songEd.selectSong = [this](int s) {
+        if (auto* p = m_proc.apvts.getParameter(songId())) { p->beginChangeGesture(); p->setValueNotifyingHost(p->convertTo0to1(float(s))); p->endChangeGesture(); }
+        m_proc.setSongStartRow(0); m_proc.cueSongRow(-1);
+        m_songEd.show(s);
+    };
 }
 
 } // namespace mnm::plugin::md
