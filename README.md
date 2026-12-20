@@ -38,11 +38,11 @@ rendered by the plugin: `src/plugin/md/test/MdDemo.cpp`.
 
 **Watch:** [the SEQ view](docs/video/ModuleDrum-seq.mp4) (50 seconds): a footwork track painted into the 16 tracks' steps
 while it plays, then directions, locks, conditions, retrigs, sound locks, the GND machines and the scenes' crossfader,
-written in code and rendered by the plugin (`src/plugin/md/test/MdDemoSeq.cpp`).
+written in code and rendered by the plugin (`src/plugin/md/test/MdDemoSeq.cpp`). [For a phone](docs/video/ModuleDrum-seq-tall.mp4).
 
 **Watch:** [a dub techno track](docs/video/ModuleDrum-dub.mp4) (a minute, played in song mode): chords into the delay, a beat from
-GENERATE, trigs and slides painted in, the mixer, the new LFO shapes and the scenes, all worked by mouse and keys
-(`src/plugin/md/test/MdDemoDub.cpp`).
+GENERATE, trigs and slides painted in, the mixer, the new LFO shapes, the scenes and the song page with its map, all worked by mouse and keys
+(`src/plugin/md/test/MdDemoDub.cpp`). [For a phone](docs/video/ModuleDrum-dub-tall.mp4).
 
 **Also:** two 30-second videos, a genre on every pattern, each with its own kit, tempo and colours, also written in code
 and rendered by the plugin (`src/plugin/md/test/MdDemoReel.cpp`):

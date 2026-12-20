@@ -3,6 +3,7 @@
 // sound locks, the GND machines, the LFO shapes and the scenes' crossfader. Written in code, rendered by the plugin.
 //   MD_REEL_ENCODE=<command>  30 frames a second of 2880x1620 bgr24 go to this command's standard input (an encoder)
 //   MD_REEL_FRAMES=<folder>   or PNGs, every MD_REEL_EVERY-th frame (a look at it)
+//   MD_REEL_TALL=1           1080x1920 for a phone (MdDemoTall.h)
 //   MD_REEL_SOLO=<track>      only that track sounds (balancing), MD_REEL_SET=<track:param:value,..>;  MD_REEL_UNTIL=<seconds>
 // The audio is only normalised (24 bit): mastered outside. The notes are F, A flat, B and D, which GND-SN's pitch knob
 // (about three quarters of a semitone a value) puts in tune with each other: 4 values = a minor third.
@@ -13,6 +14,7 @@
 #include "MdProcessor.h"
 #include "MdEditor.h"
 #include "MdTests.h"
+#include "MdDemoTall.h"
 #include "one/Lcd.h"
 #include "one/RomArt.h"
 #include "Skin.h"
@@ -219,8 +221,8 @@ int mdDemoSeq(TestEnv& env)
     { int i = 0; for (int s : {0, 1, 3, 5}) step(5 * B + 4 + 1.6 * i++, CLAVE, s); }
     for (int l = 13; l >= 7; l -= 2) setting(5 * B + 11 + (13 - l) * 0.35, CLAVE, 0, [l](dd::Pattern& x) { x.trackLen[CLAVE] = uint8_t(l); });
     setting(5 * B + 15, CLAVE, 2, [](dd::Pattern& x) { x.trackDir[CLAVE] = dd::kDirRandom; });
-    static const int arp[8] = {48, 52, 60, 64, 52, 60, 48, 44};   // F A flat D F ..
-    for (int s = 0; s < 8; ++s) step(6 * B + 4 + s * 0.9, ARP, s, [s](dd::Pattern& x) { put(x, ARP, s); x.setLock(ARP, PTCH, s, arp[s]); });
+    static const int arp[8] = {48, 52, 60, 64, 52, 60, 48, 44};   // F A flat D F .. (steps 4 and 7 stay empty: it breathes)
+    for (int s : {0, 1, 2, 4, 5, 7}) step(6 * B + 4 + s * 0.9, ARP, s, [s](dd::Pattern& x) { put(x, ARP, s); x.setLock(ARP, PTCH, s, arp[s]); });
     for (int l = 14; l >= 8; l -= 2) setting(6 * B + 13 + (14 - l) * 0.3, ARP, 0, [l](dd::Pattern& x) { x.trackLen[ARP] = uint8_t(l); });
     setting(7 * B + 1, ARP, 1, [](dd::Pattern& x) { x.trackSpeed[ARP] = 2; });   // 3/2X
     setting(7 * B + 3, ARP, 1, [](dd::Pattern& x) { x.trackSpeed[ARP] = 1; });   // 2X
@@ -328,8 +330,13 @@ int mdDemoSeq(TestEnv& env)
     if (frames != juce::File()) frames.createDirectory();
     FILE* pipe = command ? MD_POPEN(command) : nullptr;
     if (command && !pipe) { std::printf("cannot start the encoder\n"); return 1; }
-    constexpr int FW = 2880, FH = 1620;
+    const bool upright = std::getenv("MD_REEL_TALL") != nullptr;
+    const int FW = upright ? TallFrame::W : 2880, FH = upright ? TallFrame::H : 1620;
     std::vector<uint8_t> line(size_t(FW) * 3);
+
+    TallFrame tall;
+    tall.shots = {{16 * B, 300, 0}, {17 * B + 8, 300, 0}, {18 * B + 4, 990, 232}, {20 * B - 1, 990, 232}, {20 * B, 340, 0}, {22 * B, 340, 0}, {24 * B, 920, 0}, {26 * B, 340, 0}, {28 * B, 920, 0}, {30 * B, 340, 0}};
+    tall.home = float(view.getY()) + float(view.getHeight()) / 2;
 
     std::vector<float> L, R;
     juce::AudioBuffer<float> buf(2, block);
@@ -359,6 +366,27 @@ int mdDemoSeq(TestEnv& env)
         R.insert(R.end(), buf.getReadPointer(1), buf.getReadPointer(1) + block);
         if (++blockNo % blocksPerFrame != 0 || (!pipe && frames == juce::File())) continue;
         const int no = frameNo++;
+        // the pointer: on its way to the next thing it presses
+        const bool handOut = !hand.empty() && at < 16 * B - 1;
+        juce::Point<float> q;
+        double pressed = 1e9;
+        if (handOut) {
+            size_t k = 0;
+            while (k < hand.size() && acts[hand[k]].at <= at) ++k;
+            q = acts[hand[std::min(k, hand.size() - 1)]].where;
+            if (k > 0) {
+                const auto& a = acts[hand[k - 1]];
+                pressed = at - a.at;
+                if (k < hand.size()) {
+                    const auto& b = acts[hand[k]];
+                    const double travel = std::min(b.at - a.at, 4.0);   // (it waits, then goes)
+                    double u = juce::jlimit(0.0, 1.0, (at - (b.at - travel)) / travel);
+                    u = u * u * (3.0 - 2.0 * u);
+                    q = a.where + (b.where - a.where) * float(u);
+                } else q = a.where;
+            }
+        }
+        tall.look(at, handOut, q, ew, eh);
         if (!pipe && no % every != 0) continue;
         int sec = 0;
         while (sec + 1 < kSectionCount && at >= kSections[sec + 1].bar * B - 1e-6) ++sec;
@@ -367,7 +395,8 @@ int mdDemoSeq(TestEnv& env)
         med->refresh();
         const auto snap = med->createComponentSnapshot(med->getLocalBounds(), true, 2.0f);
         juce::Image frame(juce::Image::RGB, FW, FH, true, juce::SoftwareImageType());
-        {
+        if (upright) tall.draw(frame, snap, playing ? S.title : "MODULEDRUM", playing ? S.line : "FREE / OPEN SOURCE / MODULEDRUM.COM", juce::Colour(S.ink), juce::Colour(S.paper), at / B, bars, handOut, q, pressed);
+        else {
             juce::Graphics g(frame);
             const juce::Colour ink(S.ink), paper(S.paper);
             g.fillAll(paper);
@@ -385,33 +414,9 @@ int mdDemoSeq(TestEnv& env)
                 }
             } else {
                 label(g, "MODULEDRUM", mnm::uispec::kFontBold8, 11, ox, capY, FW);
-                label(g, "FREE / OPEN SOURCE / GITHUB.COM/K-X420/MODULEDRUM", mnm::uispec::kFontTiny3x5, 7, ox + 11 * 80, capY + 27, FW);
+                label(g, "FREE / OPEN SOURCE / MODULEDRUM.COM", mnm::uispec::kFontTiny3x5, 7, ox + 11 * 80, capY + 27, FW);
             }
-            if (!hand.empty() && at < 16 * B - 1) {   // the pointer: on its way to the next thing it presses
-                size_t k = 0;
-                while (k < hand.size() && acts[hand[k]].at <= at) ++k;
-                juce::Point<float> q = acts[hand[std::min(k, hand.size() - 1)]].where;
-                double pressed = 1e9;
-                if (k > 0) {
-                    const auto& a = acts[hand[k - 1]];
-                    pressed = at - a.at;
-                    if (k < hand.size()) {
-                        const auto& b = acts[hand[k]];
-                        const double travel = std::min(b.at - a.at, 4.0);   // (it waits, then goes)
-                        double u = juce::jlimit(0.0, 1.0, (at - (b.at - travel)) / travel);
-                        u = u * u * (3.0 - 2.0 * u);
-                        q = a.where + (b.where - a.where) * float(u);
-                    } else q = a.where;
-                }
-                const float x = float(ox) + q.x * 2.0f, y = float(oy) + q.y * 2.0f;
-                if (pressed < 1.2) { g.setColour(ink); const float rr = 24.0f + 30.0f * float(pressed); g.drawEllipse(x - rr, y - rr, 2 * rr, 2 * rr, 6.0f); }
-                juce::Path arrow;
-                arrow.startNewSubPath(x, y); arrow.lineTo(x, y + 62); arrow.lineTo(x + 15, y + 48); arrow.lineTo(x + 25, y + 71); arrow.lineTo(x + 36, y + 66); arrow.lineTo(x + 26, y + 44); arrow.lineTo(x + 45, y + 44);
-                arrow.closeSubPath();
-                g.setColour(ink); g.strokePath(arrow, juce::PathStrokeType(12.0f));
-                g.setColour(paper); g.strokePath(arrow, juce::PathStrokeType(5.0f));
-                g.setColour(ink); g.fillPath(arrow);
-            }
+            if (handOut) TallFrame::pointer(g, float(ox) + q.x * 2.0f, float(oy) + q.y * 2.0f, 1.0f, pressed, ink, paper);
         }
         if (pipe) {
             const juce::Image::BitmapData bits(frame, juce::Image::BitmapData::readOnly);

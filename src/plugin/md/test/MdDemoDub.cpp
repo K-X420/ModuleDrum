@@ -2,7 +2,7 @@
 // chords into the delay, a beat from GENERATE, swing and slides in the SEQ view, the mixer, the LFO shapes and the
 // scenes. What happens on screen is done with real mouse and key events (MdHands.h), so it runs the same code a hand
 // does. The switches are the SEQ demo's (MdDemoSeq.cpp): MD_REEL_ENCODE, MD_REEL_FRAMES, MD_REEL_EVERY, MD_REEL_SOLO,
-// MD_REEL_SET, MD_REEL_UNTIL; and MD_DUB_REOPEN: at the end the set is saved, opened in another instance and played
+// MD_REEL_SET, MD_REEL_UNTIL, MD_REEL_TALL; and MD_DUB_REOPEN: at the end the set is saved, opened in another instance and played
 // again (two renders in <out>.a.wav and <out>.b.wav, to compare).
 #include <cmath>
 #include <cstdio>
@@ -12,6 +12,7 @@
 #include "MdEditor.h"
 #include "MdHands.h"
 #include "MdTests.h"
+#include "MdDemoTall.h"
 #include "one/Lcd.h"
 #include "one/RomArt.h"
 #include "Skin.h"
@@ -141,7 +142,7 @@ const Section kSections[] = {
     {8,  "PAINT + SLIDE", "SWING / SLIDES / TRIGLESS LOCKS",              0xff102038, 0xff9cc9e8},
     {12, "MIX IT LIVE",  "FADERS / PANS / MUTES",                        0xfff0e6d8, 0xff7a2e2e},
     {16, "SWEEP",        "NEW LFO SHAPES / SCENE CROSSFADER",            0xffe6c8ff, 0xff241238},
-    {20, "SONG MODE",    "SEVEN ROWS: PATTERNS / REPEATS / MUTES",       0xff14261a, 0xff8fd18f},
+    {20, "SONG MODE",    "A MAP / BARS / TIMES / NAMES",       0xff14261a, 0xff8fd18f},
     {24, "DEEP",         "EVERY SOUND FROM MODULEDRUM",                  0xffd7dde6, 0xff10141c},
 };
 constexpr int kSectionCount = int(sizeof(kSections) / sizeof(kSections[0]));
@@ -288,10 +289,17 @@ int mdDemoDub(TestEnv& env)
     // 20-23 the song, its rows
     quiet(20 * B - 1, [&] { set(patternId(), 5.0f); });
     key(20 * B, 'N'); quiet(20 * B + 0.5, [&] { med->devOpenSong(0); });
+    med->devOpenSong(0);   // (opened once: the map has its places)
+    auto& songEd = med->devSongEditor();
+    for (int i = 0; i < 7; ++i) click(20 * B + 6 + 4 * i, at(songEd, songEd.devMapPoint(i)));   // along the map, a row at a time
+    click(22 * B + 8, at(songEd, songEd.titleRect(MdSongEditor::SongName).withWidth(40).getCentre() * MdSongEditor::kS));   // its name, typed on
+    { int i = 0; for (const char c : std::string(" TECHNO")) { acts.push_back({22 * B + 11 + 1.2 * i++, [&songEd, c] { songEd.keyPressed(juce::KeyPress(c, Hands::Mod(), juce::juce_wchar(c))); }}); } }
+    quiet(23 * B + 5, [&] { songEd.keyPressed(juce::KeyPress(juce::KeyPress::returnKey)); });
+    songEd.setVisible(false);
     // 24-27 the SEQ view again, the tabs; the drums let go at the end
-    quiet(24 * B, [&] { if (!view.isVisible()) med->devToggleSeqView(); view.setTab(MdSeqView::Trigs); med->devSelectTrack(KICK); });
-    quiet(25 * B, [&] { view.setTab(MdSeqView::Lock); med->devLaneParam(PTCH); med->devSelectTrack(BASS); });
-    quiet(26 * B, [&] { view.setTab(MdSeqView::Trigs); med->devSelectTrack(CHORD); });
+    quiet(25 * B + 8, [&] { songEd.setVisible(false); if (!view.isVisible()) med->devToggleSeqView(); view.setTab(MdSeqView::Trigs); med->devSelectTrack(KICK); });
+    quiet(26 * B + 4, [&] { view.setTab(MdSeqView::Lock); med->devLaneParam(PTCH); med->devSelectTrack(BASS); });
+    quiet(27 * B, [&] { view.setTab(MdSeqView::Trigs); med->devSelectTrack(CHORD); });
     std::stable_sort(acts.begin(), acts.end(), [](const Act& a, const Act& b) { return a.at < b.at; });
     std::stable_sort(path.begin(), path.end(), [](const Where& a, const Where& b) { return a.at < b.at; });
 
@@ -309,8 +317,13 @@ int mdDemoDub(TestEnv& env)
     if (frames != juce::File()) frames.createDirectory();
     FILE* pipe = command ? MD_POPEN(command) : nullptr;
     if (command && !pipe) { std::printf("cannot start the encoder\n"); return 1; }
-    constexpr int FW = 2880, FH = 1620;
+    const bool upright = std::getenv("MD_REEL_TALL") != nullptr;
+    const int FW = upright ? TallFrame::W : 2880, FH = upright ? TallFrame::H : 1620;
     std::vector<uint8_t> line(size_t(FW) * 3);
+
+    TallFrame tall;
+    tall.shots = {{0, 640, 0}, {18 * B, 640, 0}, {18 * B + 14, 990, 232}, {20 * B - 1, 990, 232}, {20 * B, 340, 0}, {23 * B + 8, 340, 0}, {24 * B + 4, 930, 0}, {25 * B + 7, 930, 0}, {25 * B + 8, 340, 0}, {26 * B, 340, 0}, {27 * B + 8, 930, 0}};
+    tall.home = float(view.getY()) + float(view.getHeight()) / 2;
 
     std::vector<float> L, R;
     juce::AudioBuffer<float> buf(2, block);
@@ -353,10 +366,34 @@ int mdDemoDub(TestEnv& env)
         const auto& S = kSections[sec];
         if (sec != shown) { med->devSkin(mnm::plugin::skin::presetSkin(mnm::plugin::skin::Preset::Custom, juce::Colour(S.ink), juce::Colour(S.paper))); shown = sec; }
         med->refresh();   // (the editor's own timer, 30 times a second, with or without the picture)
+        juce::Point<float> q;   // the pointer, and where it goes
+        double pressed = 1e9;
+        size_t k = 0;
+        while (k < path.size() && path[k].at <= now) ++k;
+        const bool idle = (k == 0 ? path.front().at - now : k < path.size() ? std::min(now - path[k - 1].at, path[k].at - now) : now - path[k - 1].at) > 6.0;
+        if (!idle) {   // the pointer (gone while the hand rests)
+            q = path[std::min(k, path.size() - 1)].p.toFloat();
+            if (k > 0) {
+                const auto& a = path[k - 1];
+                q = a.p.toFloat();
+                if (a.press) pressed = now - a.at;
+                if (k < path.size()) {
+                    const auto& b = path[k];
+                    bool dragging = false;
+                    for (const auto& dr : drags) dragging = dragging || (now >= dr.t0 && now <= dr.t1);
+                    const double travel = dragging ? b.at - a.at : std::min(b.at - a.at, 4.0);
+                    double u = travel > 0 ? juce::jlimit(0.0, 1.0, (now - (b.at - travel)) / travel) : 1.0;
+                    if (!dragging) u = u * u * (3.0 - 2.0 * u);
+                    q = a.p.toFloat() + (b.p - a.p).toFloat() * float(u);
+                }
+            }
+        }
+        tall.look(now, !idle, q, ew, eh);
         if (!show) continue;
         const auto snap = med->createComponentSnapshot(med->getLocalBounds(), true, 2.0f);
         juce::Image frame(juce::Image::RGB, FW, FH, true, juce::SoftwareImageType());
-        {
+        if (upright) tall.draw(frame, snap, playing ? S.title : "MODULEDRUM", playing ? S.line : "FREE / OPEN SOURCE / MODULEDRUM.COM", juce::Colour(S.ink), juce::Colour(S.paper), now / B, bars, !idle, q, pressed);
+        else {
             juce::Graphics g(frame);
             const juce::Colour ink(S.ink), paper(S.paper);
             g.fillAll(paper);
@@ -372,37 +409,9 @@ int mdDemoDub(TestEnv& env)
                 }
             } else {
                 label(g, "MODULEDRUM", mnm::uispec::kFontBold8, 11, ox, capY);
-                label(g, "FREE / OPEN SOURCE / GITHUB.COM/K-X420/MODULEDRUM", mnm::uispec::kFontTiny3x5, 7, ox + 11 * 80, capY + 27);
+                label(g, "FREE / OPEN SOURCE / MODULEDRUM.COM", mnm::uispec::kFontTiny3x5, 7, ox + 11 * 80, capY + 27);
             }
-            size_t k = 0;
-            while (k < path.size() && path[k].at <= now) ++k;
-            const bool idle = (k == 0 ? path.front().at - now : k < path.size() ? std::min(now - path[k - 1].at, path[k].at - now) : now - path[k - 1].at) > 6.0;
-            if (!idle) {   // the pointer (gone while the hand rests)
-                auto q = path[std::min(k, path.size() - 1)].p.toFloat();
-                double pressed = 1e9;
-                if (k > 0) {
-                    const auto& a = path[k - 1];
-                    q = a.p.toFloat();
-                    if (a.press) pressed = now - a.at;
-                    if (k < path.size()) {
-                        const auto& b = path[k];
-                        bool dragging = false;
-                        for (const auto& dr : drags) dragging = dragging || (now >= dr.t0 && now <= dr.t1);
-                        const double travel = dragging ? b.at - a.at : std::min(b.at - a.at, 4.0);
-                        double u = travel > 0 ? juce::jlimit(0.0, 1.0, (now - (b.at - travel)) / travel) : 1.0;
-                        if (!dragging) u = u * u * (3.0 - 2.0 * u);
-                        q = a.p.toFloat() + (b.p - a.p).toFloat() * float(u);
-                    }
-                }
-                const float x = float(ox) + q.x * 2.0f, y = float(oy) + q.y * 2.0f;
-                if (pressed < 1.2) { g.setColour(ink); const float rr = 24.0f + 30.0f * float(pressed); g.drawEllipse(x - rr, y - rr, 2 * rr, 2 * rr, 6.0f); }
-                juce::Path arrow;
-                arrow.startNewSubPath(x, y); arrow.lineTo(x, y + 62); arrow.lineTo(x + 15, y + 48); arrow.lineTo(x + 25, y + 71); arrow.lineTo(x + 36, y + 66); arrow.lineTo(x + 26, y + 44); arrow.lineTo(x + 45, y + 44);
-                arrow.closeSubPath();
-                g.setColour(ink); g.strokePath(arrow, juce::PathStrokeType(12.0f));
-                g.setColour(paper); g.strokePath(arrow, juce::PathStrokeType(5.0f));
-                g.setColour(ink); g.fillPath(arrow);
-            }
+            if (!idle) TallFrame::pointer(g, float(ox) + q.x * 2.0f, float(oy) + q.y * 2.0f, 1.0f, pressed, ink, paper);
         }
         if (pipe) {
             const juce::Image::BitmapData bits(frame, juce::Image::BitmapData::readOnly);
