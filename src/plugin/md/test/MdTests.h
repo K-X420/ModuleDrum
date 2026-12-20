@@ -38,6 +38,7 @@ int mdPoolTest(TestEnv& env, const char* value);
 int mdSeqXTest(TestEnv& env, const char* value);
 int mdTonalScan(TestEnv& env, const char* value);
 int mdEditXTest(TestEnv& env, const char* value);
+int mdManual(TestEnv& env, const char* folder);   // MD_MANUAL=<folder>: the manual's figures
 int mdDemoSeq(TestEnv& env);
 int mdDemoDub(TestEnv& env);
 int mdDemoReel(TestEnv& env, int which);   // MD_DEMO=reel / reel2

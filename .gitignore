@@ -7,3 +7,4 @@ out/
 .idea/
 CMakeUserPresets.json
 !docs/audio/*.wav
+__pycache__/

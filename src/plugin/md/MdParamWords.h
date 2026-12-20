@@ -34,6 +34,8 @@ inline constexpr ParamWord kParamWords[] = {
     {"TONE", "Tone colour"}, {"TOP", "High harmonics"}, {"TREM", "Tremolo depth"}, {"TTUN", "Top tuning"}, {"TUNE", "Detune"},
     {"UP", "How long the impulse stays positive"}, {"UVAL", "Level of the positive phase"}, {"VEL", "Note velocity (NOTE, N2, N3)"},
     {"VOL", "Volume"}, {"N2", "A second note, relative to NOTE"}, {"N3", "A third note, relative to NOTE"}, {"PCHG", "Program change sent"},
+    {"BELL", "Adds the bell of the ride"}, {"CLSN", "How much the two cymbals touch"}, {"DIRT", "Bit reduction"}, {"SPLN", "Snap length"},
+    {"STOP", "When the sound is cut off"}, {"TICK", "A tick that hardens the start"},
 };
 
 inline const char* paramWords(const char* label)

@@ -1,0 +1,50 @@
+/* The manual's rules: silver paper, black, and one ink a page. Wide letters, square corners, everything on sixteen columns.
+   Pictures are measured, not invented: a drum is drawn from its sound (drums.py), a screen from the plugin (trace.py). */
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Martian+Mono:wdth,wght@75..112.5,100..800&display=swap');
+@page { size: 1120px 760px; margin: 0 }
+:root { --paper:#e4e6e3; --ink:#131413; --orange:#ff4d00; --blue:#2340ff; --green:#00a862; --yellow:#ffc900; --pink:#ff5fa8; --hot:var(--orange); --on:var(--ink) }
+* { box-sizing:border-box; margin:0; padding:0 }
+html { -webkit-print-color-adjust:exact; print-color-adjust:exact; background:#b9bcb8 }
+body { font:400 15.5px/1.45 Archivo,sans-serif; color:var(--ink) }
+.page { position:relative; width:1120px; height:760px; overflow:hidden; background:var(--paper); break-after:page; margin:0 auto }
+@media screen { .page { margin:28px auto; box-shadow:0 8px 30px #0003 } }
+.orange{--hot:var(--orange)} .blue{--hot:var(--blue);--on:#fff} .green{--hot:var(--green)} .yellow{--hot:var(--yellow)} .pink{--hot:var(--pink)}
+.full { background:var(--hot) }
+.px { font:500 9.5px/1.5 'Martian Mono',monospace; text-transform:uppercase; letter-spacing:.01em }
+h1 { font-weight:800; font-stretch:125%; font-size:50px; line-height:.98; letter-spacing:-.035em }
+h2 { font-weight:700; font-stretch:112%; font-size:17.5px; line-height:1.2; letter-spacing:-.012em }
+.lead { font-size:19px; line-height:1.38; letter-spacing:-.003em }
+.abs { position:absolute }
+.lcd { display:block; width:100%; height:auto }
+.folio { position:absolute; left:48px; right:48px; bottom:24px; display:flex; justify-content:space-between }
+.run { position:absolute; left:0; top:0; width:100%; height:10px; display:grid; grid-template-columns:repeat(16,1fr); border-bottom:1.5px solid }
+.run i + i { border-left:1.5px solid var(--ink) }
+.run .on { background:var(--ink) }
+kbd { display:inline-block; font:500 9.5px/1 'Martian Mono',monospace; text-transform:uppercase; border:1.5px solid currentColor; padding:4px 5px 4px; margin:-5px 1px; vertical-align:2px; white-space:nowrap }
+.zone { position:absolute; border:2px solid var(--hot) }
+.tag { display:block; position:absolute; left:-17px; top:-15px; width:19px; height:19px; background:var(--hot); color:var(--on); font:800 11.5px/19px Archivo; text-align:center }
+.num { font-weight:800; font-stretch:125%; font-size:44px; line-height:.8; letter-spacing:-.05em }
+.sound { display:block; width:100% }
+.low { left:auto; right:-2px; top:100% }
+a { color:inherit; text-decoration:underline; text-underline-offset:2px; text-decoration-thickness:1px }
+.here { position:static; flex:none }
+.row { display:grid; gap:12px; border-top:1px solid #13141355; line-height:1.32; align-items:baseline }
+.row:last-child { border-bottom:1px solid #13141355 }
+.bar { background:var(--hot); color:var(--on); font-weight:800; font-stretch:125%; font-size:15px; padding:5px 9px 6px; margin-bottom:2px; letter-spacing:-.01em }
+.full .bar { background:var(--ink); color:var(--hot) }
+.knob { font:700 10.5px/1 'Martian Mono',monospace }
+.big { font-weight:800; font-stretch:125%; font-size:18px }
+.tip { border-left:9px solid var(--hot); padding:1px 0 2px 13px; font-size:14.5px; line-height:1.4 }
+.full .tip { border-color:var(--ink) }
+.toc a { display:flex; justify-content:space-between; text-decoration:none; border-top:1.5px solid; padding:5px 0 6px; font-weight:600; font-size:14.5px }
+.toc a:last-child { border-bottom:1.5px solid }
+ol { list-style:none; counter-reset:n }
+ol li { counter-increment:n; position:relative; padding:0 0 12px 34px }
+ol li::before { content:counter(n); position:absolute; left:0; top:-1px; font-weight:800; font-stretch:125%; font-size:20px; line-height:1.1 }
+code { font:500 11px Martian Mono,monospace }
+.toc.small a { font-size:12.5px; padding:3.5px 0 4px; border-top-width:1px }
+.toc.small a:last-child { border-bottom-width:1px }
+.word { display:grid; grid-template-columns:40px 1fr; gap:7px; align-items:baseline; font-size:12px; line-height:1.2; padding:4.4px 0; border-top:1px solid #13141344; break-inside:avoid }
+.lit { --hot:#ff4d00; --on:#131413 }
+.bar kbd { color:inherit }
+.blue.full { color:#fff }

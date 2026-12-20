@@ -111,6 +111,9 @@ ModuleDrum. Remove the old one, or the host sees two plugins with one ID: delete
 
 ## Using ModuleDrum
 
+**The manual:** [ModuleDrum Manual](docs/ModuleDrum-Manual.pdf) (PDF, 49 pages): a first beat in five steps, every machine, every
+feature, and a page of shortcuts to print. Made by `docs/manual/build.py` from the plugin's own screens and sounds.
+
 **Sounds.** Pick a machine with the logo block (top left); the four pages are the track's SYNTHESIS, EFFECTS, ROUTING
 and LFO. The 16 keys at the bottom select tracks (L = keep the sound when a kit loads, M = mute). MIDI notes on the base
 channel (default 1, notes C1-D3) play the tracks. Load kits from the **KIT** list or drop `.syx` files on the window.

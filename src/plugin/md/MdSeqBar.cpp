@@ -113,8 +113,8 @@ void MdSeqBar::paint(juce::Graphics& g)
     }
     {   // GRID: solid while the keys are steps
         const auto r = box(Grid, m_s.grid || m_s.scenes);
-        static const char* const names[9] = {"GRID", "ACC", "SLD", "SWG", "COND", "TIME", "RTRG", "GEN", "LANE"};
-        cv.textCentred(spec::kFontBold8, m_s.scenes ? "SCN" : names[juce::jlimit(0, 8, m_s.mark)], r.getX(), r.getWidth(), r.getY() + kBoldY, !(m_s.grid || m_s.scenes));
+        static const char* const names[10] = {"GRID", "ACC", "SLD", "SWG", "COND", "TIME", "RTRG", "GEN", "LANE", "SND"};
+        cv.textCentred(spec::kFontBold8, m_s.scenes ? "SCN" : names[juce::jlimit(0, 9, m_s.mark)], r.getX(), r.getWidth(), r.getY() + kBoldY, !(m_s.grid || m_s.scenes));
     }
     auto arrows = [&](Part prev, Part next) {
         auto r = box(prev, false); arrowH(cv, r.getCentreX(), r.getCentreY(), true, true);
@@ -184,7 +184,10 @@ void MdSeqBar::paint(juce::Graphics& g)
                              : m_s.step >= 0 ? juce::String(m_s.step + 1).paddedLeft('0', 2) + "/" + juce::String(m_s.length) : "--/" + juce::String(m_s.length);
         if (m_s.flash.isNotEmpty()) {   // a confirmation: the whole box, no label
             const auto r = box(Step, true);
-            cv.text(spec::kFontBold8, fit(spec::kFontBold8, s, r.getWidth() - 6).toRawUTF8(), r.getX() + 4, r.getY() + kBoldY, false);
+            const int w = r.getWidth() - 6;
+            auto wide = [&](const spec::Font& f) { return LcdCanvas::textWidth(f, s.toRawUTF8()) > w; };
+            const auto& font = !wide(spec::kFontBold8) ? spec::kFontBold8 : !wide(spec::kFontSmall4x5) ? spec::kFontSmall4x5 : spec::kFontTiny3x5;   // the largest that shows all of it
+            cv.text(font, fit(font, s, w).toRawUTF8(), r.getX() + 4, r.getY() + (&font == &spec::kFontBold8 ? int(kBoldY) : 5), false);
         } else {
             // the longest form that fits whole: STEP 47/64  ROW 12, then without the label, then R12, then in the small font
             const auto r = box(Step, false);
