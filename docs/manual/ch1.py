@@ -39,15 +39,15 @@ def build(b):
     opener(b, 0, 'hit01', 'Install it, hand it one file, make a beat. Ten minutes, most of them downloading.',
            [('Install', 'install'), ('The OS file', 'os'), ('The window', 'window'), ('Your first beat', 'beat'), ('Knobs and keys', 'knobs')])
 
-    b.page(title('Put it where your<br>DAW can find it', 'One zip per system, at github.com/K-X420/ModuleDrum, under Releases.')
+    b.page(title('Put it where your<br>DAW can find it', 'An installer for each system, at moduledrum.com.')
            + at(48, 190, 1024, '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:30px">'
-                '<div><div class="bar">Windows</div><ol style="margin-top:14px"><li>Unzip it.</li><li>Copy the folders inside <b>VST3</b> to<br><code>C:\\Program Files\\Common Files\\VST3</code></li><li>Rescan plugins in your DAW.</li></ol><p class="px">Windows 10 or later, 64 bit</p></div>'
-                '<div><div class="bar">Mac</div><ol style="margin-top:14px"><li>Unzip it.</li><li>Double-click <b>Install ModuleDrum.command</b>.</li><li>macOS blocked it? System Settings &rsaquo; Privacy &amp; Security &rsaquo; <b>Open Anyway</b>.</li><li>Restart your DAW and rescan.</li></ol><p class="px">macOS 12 or later, Apple or Intel</p></div>'
-                '<div><div class="bar">Linux</div><ol style="margin-top:14px"><li>Unzip it.</li><li>Copy the folders inside <b>VST3</b> to<br><code>~/.vst3</code></li><li>Rescan plugins in your DAW.</li></ol><p class="px">64 bit</p></div></div>')
+                '<div><div class="bar">Windows</div><ol style="margin-top:14px"><li>Run <b>ModuleDrum-Windows-Setup.exe</b>.</li><li>Windows warned you? <b>More info</b> &rsaquo; <b>Run anyway</b>.</li><li>Rescan plugins in your DAW.</li></ol><p class="px">Windows 10 or later, 64 bit</p></div>'
+                '<div><div class="bar">Mac</div><ol style="margin-top:14px"><li>Double-click <b>ModuleDrum-macOS.pkg</b>.</li><li>macOS blocked it? System Settings &rsaquo; Privacy &amp; Security &rsaquo; <b>Open Anyway</b>.</li><li>Restart your DAW and rescan.</li></ol><p class="px">macOS 12 or later, Apple or Intel</p></div>'
+                '<div><div class="bar">Linux</div><ol style="margin-top:14px"><li>Unpack <b>ModuleDrum-Linux-x64.tar.gz</b>.</li><li>Run <code>sh install.sh</code> in it.</li><li>Rescan plugins in your DAW.</li></ol><p class="px">64 bit</p></div></div>')
            + at(48, 500, 1024, blocks([
-               ('What you get', 'ModuleDrum as a VST3, on a Mac also as an Audio Unit, and as an app that runs without a DAW. The zip also holds the Library app and the Monomodule plugins ModuleDrum grew out of.'),
+               ('What you get', 'ModuleDrum as a VST3, on a Mac also as an Audio Unit, and as an app that runs without a DAW. The installer also brings the Library app and the Monomodule plugins ModuleDrum grew out of; leave them out if you like.'),
                ('In Ableton Live', 'Settings &rsaquo; Plug-ins. Turn on <b>Use VST3 Plug-in System Folders</b>, on a Mac also <b>Use Audio Units v2</b>, then <b>Rescan</b>.'),
-               ('Had Monomodule MD?', 'That was its old name. Your sets should open as before. Delete the old plugin, or your DAW will see two with one identity.')])),
+               ('Had Monomodule MD?', 'That was its old name. Your sets should open as before, and the installer takes the old plugin out, so your DAW won&rsquo;t see two.')])),
            'orange', 'Start / Install', mark='install')
 
     b.page(title('It needs<br>one more file', 'ModuleDrum is the machine without its program. The program belongs to Elektron, and they give it away.')
