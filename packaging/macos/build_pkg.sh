@@ -20,7 +20,9 @@ pack() {   # $1 id, $2 install location, $3... extra pkgbuild options
     pkgbuild --analyze --root "$WORK/root-$id" "$WORK/$id.plist" >/dev/null
     local n=0   # every bundle stays where it is put (not "relocated" to a copy found elsewhere on the disk)
     while /usr/libexec/PlistBuddy -c "Print :$n" "$WORK/$id.plist" >/dev/null 2>&1; do
-        /usr/libexec/PlistBuddy -c "Set :$n:BundleIsRelocatable false" "$WORK/$id.plist"; n=$((n + 1))
+        /usr/libexec/PlistBuddy -c "Set :$n:BundleIsRelocatable false" "$WORK/$id.plist" 2>/dev/null ||
+            /usr/libexec/PlistBuddy -c "Add :$n:BundleIsRelocatable bool false" "$WORK/$id.plist"   # (plugin bundles come without it)
+        n=$((n + 1))
     done
     pkgbuild --root "$WORK/root-$id" --component-plist "$WORK/$id.plist" --identifier "world.shnolk.mnm.pkg.$id" \
              --version "$VERSION" --install-location "$dest" "$@" "$WORK/$id.pkg"
