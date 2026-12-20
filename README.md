@@ -16,6 +16,8 @@ repository still builds the Monomodule plugins alongside it, with a few addition
 > the plugins emulate. They contain no Elektron software. To make sound each needs its machine's OS file, which you
 > download from Elektron yourself (see [Getting the OS files](#getting-the-os-files)).
 
+**Website:** [moduledrum.com](https://moduledrum.com), with drums to click and the manual to read.
+
 ## Screenshots
 
 The colours are the plugins' own: **MENU > SKIN** has DEFAULT, INVERTED, LOW CONTRAST and CUSTOM (any ink and paper
