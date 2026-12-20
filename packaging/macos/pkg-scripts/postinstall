@@ -1,0 +1,16 @@
+#!/bin/bash
+# After the package: copies the older installer put in the user's own folder go (they would be listed twice), the
+# old name too (ModuleDrum was "Monomodule MD" up to 1.3.0), and the Audio Units are listed again.
+user="$(stat -f%Su /dev/console 2>/dev/null || true)"
+home="$(dscl . -read "/Users/$user" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
+for dir in "/Library/Audio/Plug-Ins" ${home:+"$home/Library/Audio/Plug-Ins"}; do
+    rm -rf "$dir/VST3/Monomodule MD.vst3" "$dir/Components/Monomodule MD.component"
+done
+if [ -n "$home" ] && [ -d "$home/Library/Audio/Plug-Ins" ]; then
+    for p in ModuleDrum "Monomodule One" "Monomodule Six" "Monomodule FX"; do
+        [ -d "/Library/Audio/Plug-Ins/VST3/$p.vst3" ] && rm -rf "$home/Library/Audio/Plug-Ins/VST3/$p.vst3"
+        [ -d "/Library/Audio/Plug-Ins/Components/$p.component" ] && rm -rf "$home/Library/Audio/Plug-Ins/Components/$p.component"
+    done
+fi
+killall -9 AudioComponentRegistrar >/dev/null 2>&1 || true
+exit 0

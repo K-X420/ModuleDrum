@@ -52,6 +52,10 @@ if(PLATFORM STREQUAL "macos")   # double-click installer: copies into ~/Library,
   file(COPY "${SRC_DIR}/packaging/macos/Install ModuleDrum.command" DESTINATION "${STAGE}"
        FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 endif()
+if(PLATFORM STREQUAL "linux")   # sh install.sh: copies into ~/.vst3 and ~/.local/bin, or for everyone with --system
+  file(COPY "${SRC_DIR}/packaging/linux/install.sh" DESTINATION "${STAGE}"
+       FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+endif()
 file(COPY "${SRC_DIR}/LICENSE" "${SRC_DIR}/THIRD_PARTY_NOTICES.md" "${SRC_DIR}/README.md" DESTINATION "${STAGE}")
 
 execute_process(COMMAND ${CMAKE_COMMAND} -E tar cf "${NAME}.zip" --format=zip "${NAME}"

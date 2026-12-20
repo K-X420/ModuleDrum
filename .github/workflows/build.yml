@@ -1,5 +1,8 @@
-# Builds and tests ModuleDrum and Monomodule on macOS, Linux and Windows. On a version tag (v1.2.3) it also creates a draft
-# GitHub release with the macOS, Linux and Windows zips attached, to be published by hand.
+# Builds and tests ModuleDrum and Monomodule on macOS, Linux and Windows, then makes and tries out the installers: a .pkg
+# (packaging/macos/build_pkg.sh), a Setup.exe (packaging/windows/ModuleDrum.iss, Inno Setup) and a .tar.gz with
+# install.sh (packaging/linux). On a version tag (v1.2.3) it also creates a draft GitHub release with the zips and the
+# installers attached, to be published by hand. The installers' names carry no version, so that
+# releases/latest/download/<name> always gives the newest (moduledrum.com links there).
 name: build
 
 # Builds run on demand (the Actions tab, or `gh workflow run build.yml --ref <branch>`) and for version tags; pushes and
@@ -51,10 +54,70 @@ jobs:
         shell: bash
         run: cmake -DBUILD_DIR=build -DOUT_DIR=dist -DPLATFORM=${{ matrix.platform }} -P cmake/stage_release.cmake
 
+      - name: Version
+        shell: bash
+        run: echo "VERSION=$(sed -nE 's/^project\(ModuleDrum VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)" >> "$GITHUB_ENV"
+
+      - name: Installer (macOS)
+        if: matrix.platform == 'macos'
+        run: |
+          packaging/macos/build_pkg.sh "dist/ModuleDrum-$VERSION-macos-universal" "$VERSION" dist/ModuleDrum-macOS.pkg
+          # tried out: installed on this runner, everything where hosts look for it, signed, the AUs valid
+          mkdir -p "$HOME/Library/Audio/Plug-Ins/VST3/ModuleDrum.vst3"   # an older install in the user's folder: removed
+          sudo installer -pkg dist/ModuleDrum-macOS.pkg -target /
+          for b in "/Library/Audio/Plug-Ins/VST3/ModuleDrum.vst3" "/Library/Audio/Plug-Ins/Components/ModuleDrum.component" \
+                   "/Library/Audio/Plug-Ins/VST3/Monomodule FX.vst3" "/Applications/ModuleDrum.app" "/Applications/Monomodule Library.app"; do
+            test -d "$b" || { echo "missing: $b"; exit 1; }
+            codesign --verify --deep "$b"
+            if xattr -p com.apple.quarantine "$b" 2>/dev/null; then echo "quarantined: $b"; exit 1; fi
+          done
+          test ! -e "$HOME/Library/Audio/Plug-Ins/VST3/ModuleDrum.vst3" || { echo "the old copy is still there"; exit 1; }
+          auval -a | grep -i shnolk
+          pkgutil --pkgs | grep world.shnolk
+
+      - name: Installer (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc /Qp "/DVersion=$env:VERSION" "/DStage=$PWD\dist\ModuleDrum-$env:VERSION-windows-x64" "/DOut=$PWD\dist" packaging\windows\ModuleDrum.iss
+          if ($LASTEXITCODE) { exit 1 }
+          # tried out: a quiet install, everything where hosts and the plugin look for it, then a quiet uninstall
+          $p = Start-Process dist\ModuleDrum-Windows-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=setup.log' -Wait -PassThru
+          if ($p.ExitCode) { Get-Content setup.log -Tail 30; exit 1 }
+          $files = "$env:CommonProgramFiles\VST3\ModuleDrum.vst3\Contents\x86_64-win\ModuleDrum.vst3",
+                   "$env:CommonProgramFiles\VST3\Monomodule Six.vst3",
+                   "$env:ProgramFiles\ModuleDrum\ModuleDrum.exe",
+                   "$env:ProgramFiles\Shnolk\Monomodule\Monomodule Library.exe"
+          foreach ($f in $files) { if (-not (Test-Path $f)) { "missing: $f"; exit 1 } }
+          $p = Start-Process "$env:ProgramFiles\ModuleDrum\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          Start-Sleep 3
+          foreach ($f in $files) { if (Test-Path $f) { "left behind: $f"; exit 1 } }
+          "installed and uninstalled cleanly"
+
+      - name: Installer (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          d="ModuleDrum-$VERSION-linux-x64"
+          cp -R "dist/$d" dist/ModuleDrum-Linux-x64
+          tar -C dist -czf dist/ModuleDrum-Linux-x64.tar.gz ModuleDrum-Linux-x64
+          # tried out: for the user, then for everyone, then out again
+          t="$(mktemp -d)"; tar -C "$t" -xzf dist/ModuleDrum-Linux-x64.tar.gz
+          HOME="$t/home" sh "$t/ModuleDrum-Linux-x64/install.sh"
+          test -f "$t/home/.vst3/ModuleDrum.vst3/Contents/x86_64-linux/ModuleDrum.so" && test -x "$t/home/.local/bin/Monomodule Library"
+          sudo sh "$t/ModuleDrum-Linux-x64/install.sh" --system && test -d /usr/local/lib/vst3/ModuleDrum.vst3
+          sudo sh "$t/ModuleDrum-Linux-x64/install.sh" --system --uninstall && test ! -e /usr/local/lib/vst3/ModuleDrum.vst3
+          HOME="$t/home" sh "$t/ModuleDrum-Linux-x64/install.sh" --uninstall && test ! -e "$t/home/.vst3/ModuleDrum.vst3"
+
       - uses: actions/upload-artifact@v7
         with:
           name: monomodule-${{ matrix.platform }}
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/*.pkg
+            dist/*.exe
+            dist/*.tar.gz
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -74,3 +137,6 @@ jobs:
             dist/*-macos-*.zip
             dist/*-linux-*.zip
             dist/*-windows-*.zip
+            dist/ModuleDrum-macOS.pkg
+            dist/ModuleDrum-Windows-Setup.exe
+            dist/ModuleDrum-Linux-x64.tar.gz

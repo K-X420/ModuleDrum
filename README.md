@@ -200,33 +200,36 @@ patterns along.
 
 ## Installing on macOS
 
-Download the latest release from **[Releases](https://github.com/K-X420/ModuleDrum/releases)**. The macOS zip
-(`ModuleDrum-<version>-macos-universal.zip`; `Monomodule-...` up to 1.3.0) runs on Apple Silicon and Intel Macs, macOS 12 or later.
+Download **ModuleDrum-macOS.pkg** from **[Releases](https://github.com/K-X420/ModuleDrum/releases)** or
+[moduledrum.com](https://moduledrum.com). It runs on Apple Silicon and Intel Macs, macOS 12 or later.
 
-1. Unzip it.
-2. Double-click **Install ModuleDrum.command** (**Install Monomodule.command** up to 1.3.0). If macOS says it can't be opened because it is from an
-   unidentified developer, open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**
-   (or right-click the file and choose **Open**). Or run it from Terminal: `bash ~/Downloads/ModuleDrum-*/Install\ ModuleDrum.command`.
-3. It copies the VST3 and AU plugins to `~/Library/Audio/Plug-Ins/`, and the standalone apps and the Library app
-   to `~/Applications`. These builds aren't notarised by Apple, so the script also clears the download quarantine
-   flag and signs each bundle locally. Without that, hosts refuse to load them.
+1. Double-click it. The first time, macOS says it can't check it for malicious software (it isn't notarised by Apple):
+   click **Done**, open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+2. Follow the installer. **Customize** leaves out the Monomodule plugins or the apps.
+3. It puts the VST3 and AU plugins in `/Library/Audio/Plug-Ins/` and the standalone apps and the Library app in
+   `/Applications`, for every user of the Mac. An installer's files aren't quarantined, so hosts load them as they
+   are. Copies an older version put in your own `~/Library/Audio/Plug-Ins/` are removed, so nothing is listed twice.
 4. Restart your DAW and rescan plugins. In Ableton Live, turn on **Use Audio Units v2** and/or **Use VST3 Plug-in
    System Folders** under **Settings > Plug-ins**, then click **Rescan**.
 
 ## Installing a release
 
-Pre-built zips for macOS, Windows and Linux are on the **[Releases](https://github.com/K-X420/ModuleDrum/releases)** page.
-Each zip has a `VST3` folder (ModuleDrum plus the Monomodule One, Six and FX plugins), a `Standalone` folder, a
-`Library` folder with the Library app, and on macOS an `AU` folder and the installer described above. There is no
-Windows or Linux installer; copy the files yourself:
+The **[Releases](https://github.com/K-X420/ModuleDrum/releases)** page (or [moduledrum.com](https://moduledrum.com)) has
+an installer for each system. Each installs ModuleDrum and, unless you leave them out, the Monomodule One, Six and FX
+plugins, the standalone apps and the Library app.
 
-| Platform | Plugins | Library app |
+| Platform | Installer | What it does |
 |---|---|---|
-| macOS 12+ (Apple Silicon and Intel) | Run **Install ModuleDrum.command** (see above). | Installed to `~/Applications` by the same script. |
-| Windows 10+ (x64) | Copy the `.vst3` folders from `VST3` to `C:\Program Files\Common Files\VST3\`. | Copy the contents of `Library` to `%LOCALAPPDATA%\Programs\Shnolk\Monomodule\` (or `C:\Program Files\Shnolk\Monomodule\`). |
-| Linux (x64) | Copy the `.vst3` folders from `VST3` to `~/.vst3/`. | Copy `Monomodule Library` to `~/.local/bin/`. |
+| macOS 12+ (Apple Silicon and Intel) | `ModuleDrum-macOS.pkg` | The plugins (VST3 and AU) to `/Library/Audio/Plug-Ins`, the apps to `/Applications`. It isn't notarised by Apple, so the first time macOS refuses to open it: open **System Settings > Privacy & Security** and click **Open Anyway**. |
+| Windows 10+ (x64) | `ModuleDrum-Windows-Setup.exe` | The plugins to `C:\Program Files\Common Files\VST3`, the apps to `C:\Program Files\ModuleDrum` and the Start menu, the Library app to `C:\Program Files\Shnolk\Monomodule`. Uninstall it from **Settings > Apps**. It isn't signed, so SmartScreen may warn: click **More info > Run anyway**. |
+| Linux (x64) | `ModuleDrum-Linux-x64.tar.gz` | Unpack it and run `sh install.sh`: the plugins to `~/.vst3`, the apps to `~/.local/bin` and your menu. `sudo sh install.sh --system` installs for everyone (`/usr/local`); add `--uninstall` to take it out again. |
 
-The plugin's library panel opens the Library app from these locations. The plugins work without it.
+Your kits, patterns and settings are kept in your user folder, so an update or an uninstall leaves them alone.
+
+The zips (`ModuleDrum-<version>-<system>.zip`) hold the same files to copy by hand: the `.vst3` folders to
+`C:\Program Files\Common Files\VST3\` (Windows) or `~/.vst3/` (Linux); on macOS, run **Install ModuleDrum.command**
+from the zip, which installs into your user folder instead. The plugin's library panel opens the Library app from the
+places above; the plugins work without it.
 
 ## Building from source
 
