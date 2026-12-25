@@ -122,6 +122,7 @@ static int preview(const juce::StringArray& args)
         const Kit* kit = nullptr;
         const Pattern* pat = nullptr;
         Pattern demo;
+        mnm::catalog::Catalog cat;   // (outlives `pat`, which may point into it)
         if (what == "pattern") {
             pat = d.patternAt(n);
             if (!pat) { std::printf("no pattern %d\n", n); return 1; }
@@ -130,7 +131,6 @@ static int preview(const juce::StringArray& args)
         } else {
             kit = d.kitAt(n);
             if (!kit) { std::printf("no kit %d\n", n); return 1; }
-            mnm::catalog::Catalog cat;
             cat.build({{"dump", d.file, &d}});
             const auto kitId = cat.kitIdOf("dump", n);
             const auto* item = cat.kit(kitId);
