@@ -49,7 +49,7 @@ download from elektron.se.</p></body></html>
 EOF
 cat > "$WORK/res/conclusion.html" <<EOF
 <html><body style="font-family:-apple-system,sans-serif;font-size:13px">
-<h2>Done</h2><p>Restart your DAW and let it rescan its plugins. ModuleDrum is listed under Shnolk.</p>
+<h2>Done</h2><p>Restart your DAW and let it rescan its plugins. ModuleDrum is listed under KX.</p>
 <p>Your kits, patterns and settings stay in your user folder. To remove ModuleDrum, delete it from
 /Library/Audio/Plug-Ins/VST3, /Library/Audio/Plug-Ins/Components and /Applications.</p></body></html>
 EOF

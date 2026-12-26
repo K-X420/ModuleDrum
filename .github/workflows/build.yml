@@ -72,7 +72,8 @@ jobs:
             if xattr -p com.apple.quarantine "$b" 2>/dev/null; then echo "quarantined: $b"; exit 1; fi
           done
           test ! -e "$HOME/Library/Audio/Plug-Ins/VST3/ModuleDrum.vst3" || { echo "the old copy is still there"; exit 1; }
-          auval -a | grep -i shnolk
+          auval -a | grep "KX: ModuleDrum"
+          auval -a | grep "Shnolk: Monomodule"
           pkgutil --pkgs | grep world.shnolk
 
       - name: Installer (Windows)

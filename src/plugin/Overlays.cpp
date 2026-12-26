@@ -81,9 +81,9 @@ void MissingOsOverlay::resized()
 // ---------------------------------------------------------------------------
 // AboutOverlay
 
-AboutOverlay::AboutOverlay(const juce::String& pluginTitle, const juce::String& device)
-    : m_insta("DM @shnolk on Instagram", juce::URL("https://www.instagram.com/shnolk")),
-      m_mail("shnolk@halftone.world", juce::URL("mailto:shnolk@halftone.world"))
+AboutOverlay::AboutOverlay(const juce::String& pluginTitle, const juce::String& device, const juce::String& credits)
+    : m_insta(credits.isEmpty() ? "DM @shnolk on Instagram" : "DM @k.x.420 on Instagram", juce::URL(credits.isEmpty() ? "https://www.instagram.com/shnolk" : "https://www.instagram.com/k.x.420")),
+      m_mail(credits.isEmpty() ? "shnolk@halftone.world" : "Report a bug on GitHub", juce::URL(credits.isEmpty() ? "mailto:shnolk@halftone.world" : "https://github.com/K-X420/ModuleDrum/issues"))
 {
     m_title.setText(pluginTitle, juce::dontSendNotification);
     m_title.setFont(juce::Font(juce::FontOptions(18.0f, juce::Font::bold)));
@@ -94,7 +94,7 @@ AboutOverlay::AboutOverlay(const juce::String& pluginTitle, const juce::String& 
     m_body.setText(
         (device == "Monomachine" ? juce::String(kPluginTagline) : "A chip-level emulation of the Elektron " + device) + ". It runs the sound engine from the "
         + device + " OS file you supply, so what you hear is what the hardware sounds like.\n\n"
-        + (device == "Monomachine" ? juce::String(kCredits) : "Monomodule by Shnolk (GNU AGPL v3). Machinedrum version by KX; it is not part of Shnolk's release.")
+        + (credits.isNotEmpty() ? credits : juce::String(kCredits))
         + "\n\n" + (device == "Monomachine" ? juce::String(kDisclaimer)
                      : "Not affiliated with or endorsed by Elektron. " + device + " is a trademark of Elektron Music Machines MAQ AB, named here only to say what this software emulates."),
         juce::dontSendNotification);
@@ -106,7 +106,7 @@ AboutOverlay::AboutOverlay(const juce::String& pluginTitle, const juce::String& 
     m_mail.setFont(juce::Font(juce::FontOptions(14.0f)), false, juce::Justification::centred);
     m_close.onClick = [this] { setVisible(false); };
     addAndMakeVisible(m_title); addAndMakeVisible(m_version); addAndMakeVisible(m_body);
-    if (device == "Monomachine") { addAndMakeVisible(m_contactLabel); addAndMakeVisible(m_insta); addAndMakeVisible(m_mail); }   // Shnolk's contact is for Shnolk's plugins
+    addAndMakeVisible(m_contactLabel); addAndMakeVisible(m_insta); addAndMakeVisible(m_mail);
     addAndMakeVisible(m_close);
 }
 

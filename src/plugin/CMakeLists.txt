@@ -95,10 +95,12 @@ foreach(t MnmOne MnmSix MnmFx)
 endforeach()
 
 # ModuleDrum: the Machinedrum's synthesis voices from the user's MD OS file (src/md). 16 tracks on the MD's
-# trig notes, knobs converted by the OS's own control handlers.
+# trig notes, knobs converted by the OS's own control handlers. Hosts know a plugin by its two codes,
+# and on macOS by the bundle id too: those stay as they were, or saved projects lose it. The maker's name only decides
+# where it is listed, and the folder of a host's own preset menu (.vstpreset, .aupreset).
 juce_add_plugin(MnmMd
   PRODUCT_NAME "ModuleDrum"
-  COMPANY_NAME "Shnolk"
+  COMPANY_NAME "KX"
   BUNDLE_ID "world.shnolk.mnm.md"
   PLUGIN_MANUFACTURER_CODE Shnk
   PLUGIN_CODE MnmD

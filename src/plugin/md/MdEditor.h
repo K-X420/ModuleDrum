@@ -515,7 +515,7 @@ private:
     MdSaveDialog m_saveDialog;
     MdLibraryPanel m_panel{*m_lib};
     MissingOsOverlay m_missingOs;
-    AboutOverlay m_about{"MONOMODULE MD", "Machinedrum"};
+    AboutOverlay m_about{"MODULEDRUM", "Machinedrum", "ModuleDrum by KX, built on Monomodule by Shnolk. Free and open-source software under the GNU AGPL v3."};
     one::SkinDialog m_skinDialog;
     juce::Label m_engineStatus;
     bool m_showStatus = false;

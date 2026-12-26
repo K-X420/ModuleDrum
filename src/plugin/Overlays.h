@@ -30,7 +30,8 @@ private:
 // Plugin info screen (version + contact), opened from the config menu.
 class AboutOverlay : public juce::Component {
 public:
-    explicit AboutOverlay(const juce::String& pluginTitle, const juce::String& device = "Monomachine");
+    // credits: the line for a plugin of KX's own; feedback then goes to KX, not to Shnolk
+    explicit AboutOverlay(const juce::String& pluginTitle, const juce::String& device = "Monomachine", const juce::String& credits = {});
     void paint(juce::Graphics&) override;
     void lookAndFeelChanged() override;
     void resized() override;
