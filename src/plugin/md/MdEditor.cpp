@@ -13,7 +13,7 @@ namespace mnm::plugin::md {
 MdEditor::MdEditor(MdProcessor& p)
     : AudioProcessorEditor(p), m_proc((skin::apply(skin::load()), p)),   // the skin first: m_lnf reads it when it is built
       m_footerVersion(spec::kFontSmall4x5, kPluginVersion, 2),
-      m_footerBy(spec::kFontSmall4x5, "BY SHNOLK - MD BY KX", 2, false, juce::Justification::centredRight),
+      m_footerBy(spec::kFontSmall4x5, "BY KX", 2, false, juce::Justification::centredRight),
       m_status(spec::kFontBold8, "NO MACHINEDRUM OS FILE", kScale),
       m_bpmLabel(spec::kFontBold8, "BPM", kScale, false, juce::Justification::centredRight),
       m_syn(p.apvts, "SYNTHESIS"), m_fx(p.apvts, "EFFECTS"), m_routing(p.apvts, "ROUTING"),
