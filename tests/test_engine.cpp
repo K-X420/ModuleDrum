@@ -513,6 +513,16 @@ TEST_CASE(engine_digibank_slot_format)
         CHECK_MSG(zc == 2, "level " << l << " zc " << zc);
     }
     for (int i = 2044; i < 2048; ++i) CHECK_EQ(slot[size_t(i)], 0);
+    // the copy of a level hidden in the low bytes of the level before is that level, only duller
+    for (int l = 1; l < dsp::Digibank::kLevels - 1; ++l) {
+        const int n = dsp::Digibank::kLevelSize[l], off = dsp::Digibank::kLevelOffset[l], before = dsp::Digibank::kLevelOffset[l - 1];
+        double diff = 0, own = 0;
+        for (int i = 0; i < n; ++i) {
+            const int copy = int(int16_t(((slot[size_t(before + 2 * i)] & 0xFF) << 8) | (slot[size_t(before + 2 * i + 1)] & 0xFF))) * 256, s = slot[size_t(off + i)];
+            diff += double(copy - s) * (copy - s); own += double(s) * s;
+        }
+        CHECK_MSG(diff < 0.15 * own, "level " << l << ": the copy is off by " << diff / own);
+    }
     // peak stays inside the DSP's linear range
     int32_t peak = 0;
     for (auto v : slot) peak = std::max(peak, std::abs(v));
@@ -565,6 +575,34 @@ TEST_CASE(engine_ddrw_and_dens_render)
     // a factory wave (slot 20, sawtooth) sounds different from the sine
     play(host::Machine::DDRW, 20, 60, d);
     CHECK(a != d && rmsOf(d, 2205, 4410) > 0.005);
+}
+
+TEST_CASE(engine_dens_plays_every_note_alike)
+{
+    // Near the top of a wave level's octave (the E of every octave) DENS fades to the copy packed into the low bytes
+    // of the level before; without it those notes were noise, 7 dB louder than their neighbours.
+    auto level = [&](int note) {
+        MonoVoice v(firmware());
+        auto& h = v.host();
+        h.setMachine(host::Machine::DENS); h.setLevel(100);
+        h.setParam(host::Page::SYN, 3, 64);   // SIN
+        for (int k = 0; k < 8; ++k) h.setParam(host::Page::AMP, k, host::kDefaultAmpFx[k]);
+        v.warmUp(8);
+        const int N = 13230;
+        std::vector<float> L(size_t(N), 0.f), R(size_t(N), 0.f);
+        h.noteOn(note);
+        v.process(L.data(), R.data(), N);
+        CHECK(!v.engine().faulted());
+        int zc = 0;   // over 0.2 s
+        for (int i = N - 8821; i < N - 1; ++i) zc += (L[size_t(i)] >= 0) != (L[size_t(i + 1)] >= 0);
+        const double f = 440 * std::pow(2.0, (note - 69) / 12.0);
+        CHECK_MSG(std::fabs(zc - 0.4 * f) <= 2, "note " << note << ": " << zc << " crossings in 0.2 s, " << 0.4 * f << " expected");
+        return 20 * std::log10(rmsOf(L, size_t(N - 8820), size_t(N)));
+    };
+    for (int e : {52, 64, 76, 88}) {
+        const double here = level(e), next = level(e + 1);
+        CHECK_MSG(std::fabs(here - next) < 0.5, "note " << e << ": " << here << " dB, the next " << next << " dB");
+    }
 }
 
 TEST_CASE(engine_filter_key_tracking_bits)

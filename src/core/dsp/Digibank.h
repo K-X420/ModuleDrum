@@ -6,7 +6,10 @@
 // single cycle* of 24-bit samples: 1024 samples at +0, then band-limited copies of 512 at +$400,
 // 256 at +$600, 128 at +$700, 64 at +$780, 32 at +$7C0, 16 at +$7E0, 8 at +$7F0 and 4 at +$7F8
 // (2044 words; the last 4 are unused). The machines pick the level from the leading-bit count of
-// the phase increment, i.e. by pitch. Levels are read with modulo addressing and interpolated;
+// the phase increment, i.e. by pitch. In the last 16th of a level's octave DENS fades from the level to a
+// second copy of it that holds only the next level's harmonics: 16-bit samples, each split over the low
+// bytes of two words of the level before (high byte first). Those words are samples of 16 bits, then.
+// Levels are read with modulo addressing and interpolated;
 // samples above ~2^21 saturate the interpolator, so the bank is kept well below that.
 #pragma once
 #include <array>

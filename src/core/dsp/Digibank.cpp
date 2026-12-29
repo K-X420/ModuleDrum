@@ -55,12 +55,12 @@ std::vector<cplx> spectrum(const std::vector<double>& cycle)
     return a;
 }
 
-// Resynthesises `size` samples from the spectrum keeping harmonics below size/2 (band-limited).
-std::vector<double> resynth(const std::vector<cplx>& spec, size_t size)
+// Resynthesises `size` samples from the spectrum keeping harmonics below size/2 (band-limited), or below `limit`.
+std::vector<double> resynth(const std::vector<cplx>& spec, size_t size, size_t limit = SIZE_MAX)
 {
     std::vector<cplx> a(size);
     const size_t srcN = spec.size();
-    const size_t keep = std::min(size / 2, srcN / 2);   // harmonics 1..keep-1
+    const size_t keep = std::min({size / 2, srcN / 2, limit});   // harmonics 1..keep-1
     a[0] = 0;   // no DC: the machines' track chain would only bleed it away
     for (size_t k = 1; k < keep; ++k) { a[k] = spec[k] * double(size); a[size - k] = spec[srcN - k] * double(size); }
     fft(a, true);
@@ -82,6 +82,19 @@ void Digibank::buildSlot(const std::vector<double>& cycle, double gain, std::arr
         for (int i = 0; i < kLevelSize[l]; ++i) {
             const long s = std::lround(v[size_t(i)] * gain);
             out[size_t(kLevelOffset[l] + i)] = int32_t(std::clamp(s, -8388608L, 8388607L));
+        }
+    }
+    // the copies the crossfade reads (see Digibank.h): level l once more, as dull as level l+1, in the low bytes of level l-1
+    for (int l = 1; l < kLevels; ++l) {
+        const int n = kLevelSize[l], host = kLevelOffset[l - 1];
+        const auto v = resynth(spec, size_t(n), size_t(std::max(2, n / 4)));
+        for (int i = 0; i < n; ++i) {
+            const auto c = uint32_t(std::clamp(std::lround(v[size_t(i)] * gain / 256.0), -32768L, 32767L));
+            for (int half = 0; half < 2; ++half) {   // the high byte first; the word keeps the value nearest to its own sample
+                auto& w = out[size_t(host + 2 * i + half)];
+                const int32_t low = int32_t(half ? c & 0xFF : (c >> 8) & 0xFF);
+                w = std::clamp(int32_t(std::lround(double(w - low) / 256.0)), -32768, 32767) * 256 + low;
+            }
         }
     }
 }
