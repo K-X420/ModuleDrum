@@ -244,6 +244,33 @@ TEST_CASE(engine_remaining_fx_machines_process)
     }
 }
 
+TEST_CASE(engine_ringmod_ext_follows_the_input)
+{
+    // EXT 127 multiplies the input by itself: a sine comes out at twice its pitch, with nothing beside its own
+    // harmonics. RINGMOD walks through both halves of the ADC ring by itself; while only one of them was filled it
+    // read silence every other block, a buzz of 44100 / 32 = 1378 Hz around every tone.
+    MonoVoice v(firmware());
+    auto& h = v.host();
+    h.setMachine(host::Machine::RINGMOD);
+    h.setRouting(host::kRouteExternalStereoIn);
+    h.setParam(host::Page::SYN, 1, 127); h.setParam(host::Page::SYN, 3, 127);   // EXT, MIX
+    h.setLevel(127);
+    v.warmUp(8);
+    h.noteOn(60);
+    const int N = 24576, W = 8192, K = 186;   // K periods in the W samples looked at: 1001 Hz
+    std::vector<float> in(N), outL(N), outR(N);
+    for (int i = 0; i < N; ++i) in[size_t(i)] = 0.3f * float(std::sin(2 * M_PI * K * double(i) / W));
+    v.processFx(in.data(), in.data(), outL.data(), outR.data(), N);
+    CHECK(!v.engine().faulted());
+    auto bin = [&](int k) { double c = 0, s = 0; for (int i = 0; i < W; ++i) { const double w = 2 * M_PI * double(k) * i / W; c += outL[size_t(N - W + i)] * std::cos(w); s += outL[size_t(N - W + i)] * std::sin(w); } return (c * c + s * s) * (k ? 2.0 : 1.0) / W; };
+    double all = 0, own = 0;
+    for (int i = N - W; i < N; ++i) all += double(outL[size_t(i)]) * outL[size_t(i)];
+    for (int k = 0; k < W / 2; k += K) own += bin(k);
+    CHECK_MSG(bin(2 * K) > 0.5 * all, "twice the pitch holds " << bin(2 * K) / all << " of the sound");
+    const double rest = 10 * std::log10((all - own) / all + 1e-12);
+    CHECK_MSG(rest < -60, "beside the harmonics: " << rest << " dB");
+}
+
 // ---- host-side LFOs driving the engine (src/core/host/Lfo.cpp) ----
 
 static void setLfo(host::HostModel& h, int lfo, std::initializer_list<int> raw)

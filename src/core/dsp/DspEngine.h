@@ -38,8 +38,9 @@ public:
     void setDigibank(std::shared_ptr<const Digibank> bank);
     const Digibank* digibank() const { return m_bank.get(); }
 
-    // External audio input for FX machines: 16 stereo frames (L/R interleaved, 24-bit) placed in the ADC
-    // ring half the kernel reads (X:$100..$11F). Call before renderBlock().
+    // External audio input for FX machines: 16 stereo frames (L/R interleaved, 24-bit) placed in the half of
+    // the ADC ring the next block reads. Call before renderBlock(). The halves (X:$100, X:$120) take turns as on
+    // the unit: most machines read the half the DMA has just left, RINGMOD's EXT walks through the ring by itself.
     void setInputFrames(const int32_t* lr32);
 
     // Send one 52-word block and render 16 stereo frames. out = L0 R0 L1 R1 ... (24-bit signed).
@@ -64,6 +65,7 @@ private:
     void loadImage(const fw::DspImage& img);
     void installStub();
     void uploadDigibank();
+    void setInputHalf(uint32_t offset);
     bool runUntilTx(size_t words, uint64_t maxInstr);
     void fault(const std::string& why);
 
@@ -74,6 +76,7 @@ private:
     std::unique_ptr<dsp56k::PeripheralsNop> m_periphY;
     std::unique_ptr<dsp56k::DSP> m_dsp;
     std::shared_ptr<const Digibank> m_bank;
+    uint32_t m_inHalf = 0;   // 0 or $20: the half of the ADC ring the next block reads
     bool m_useJit = true;
     bool m_faulted = false;
     std::string m_fault;

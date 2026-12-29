@@ -138,7 +138,7 @@ void DspEngine::reset(bool clearMemory)
     installStub();
     m_periphX->write(0xFFFFF6, 0x1C0639);   // AAR3 as on a unit with the extra memory (MKII): keeps DDRW/DENS slots
     if (m_bank) uploadDigibank();
-    m_periphX->write(0xFFFFEE, 0x000120);   // DMA0 destination (DDR0) parked at $120: the kernel then reads ADC frames from X:$100..$11F
+    setInputHalf(0);
     for (TWord a = 0x100; a < 0x140; ++a) m_dsp->memWrite(MemArea_X, a, 0);
     m_periphX->getHI08().clearRX();
     while (m_periphX->getHI08().hasTX()) m_periphX->getHI08().readTX();
@@ -160,6 +160,13 @@ void DspEngine::uploadDigibank()
     for (int s = 0; s < Digibank::kSlots; ++s)
         for (int i = 0; i < Digibank::kSlotWords; ++i)
             m_dsp->memWriteP(Digibank::kBase + TWord(s) * Digibank::kSlotWords + TWord(i), TWord(uint32_t(m_bank->slot[size_t(s)][size_t(i)]) & 0xFFFFFF));
+}
+
+// The kernel asks DMA0's destination (DDR0) which half of the ADC ring is being filled and reads the other one
+void DspEngine::setInputHalf(uint32_t offset)
+{
+    m_inHalf = offset;
+    m_periphX->write(0xFFFFEE, 0x000120 - offset);
 }
 
 bool DspEngine::runUntilTx(size_t words, uint64_t maxInstr)
@@ -198,6 +205,7 @@ bool DspEngine::renderBlock(const uint32_t* block52, std::array<int32_t, 32>& ou
         v = int32_t(t << 8) >> 8;
     }
     if (hi.hasTX()) { fault("protocol mismatch: extra TX words"); return false; }
+    setInputHalf(m_inHalf ^ 0x20);
     ++m_stats.blocks;
     return true;
 }
@@ -218,7 +226,7 @@ void DspEngine::sendBlock(const uint32_t* block52)
 
 void DspEngine::setInputFrames(const int32_t* lr32)
 {
-    for (int k = 0; k < 32; ++k) m_dsp->memWrite(MemArea_X, 0x100 + TWord(k), TWord(lr32[k]) & 0xFFFFFF);
+    for (int k = 0; k < 32; ++k) m_dsp->memWrite(MemArea_X, 0x100 + m_inHalf + TWord(k), TWord(lr32[k]) & 0xFFFFFF);
 }
 
 void DspEngine::fault(const std::string& why) { m_faulted = true; m_fault = why; }
