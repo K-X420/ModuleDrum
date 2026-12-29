@@ -307,7 +307,7 @@ OneEditor::OneEditor(MnmOneProcessor& p)
             case PresetStrip::None:    break;
         }
         updateStrip();
-        if (!m_drop.isVisible()) grabKeyboardFocus();   // the arrow keys step from here
+        if (!m_drop.isVisible() && !m_saveDialog.isVisible() && !m_libPanel.isOpen()) grabKeyboardFocus();   // the arrow keys step from here (a name or a search is typed there)
     };
     m_drop.onClosed = [this] { updateStrip(); if (isShowing()) grabKeyboardFocus(); };
     m_drop.onLibrary = [this] { m_libPanel.setTab(m_drop.kits() ? LibraryPanel::Kits : LibraryPanel::Presets); openLibrary(); };
