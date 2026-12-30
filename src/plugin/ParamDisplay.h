@@ -16,7 +16,7 @@ constexpr const char* kPluginVersion = "v" JucePlugin_VersionString;
 #else
 constexpr const char* kPluginVersion = "v0.0.0";
 #endif
-constexpr const char* kOsDownloadUrl = "https://www.elektron.se/wp-content/uploads/2024/09/Elektron_SFX6-60_OS1.32B.zip";
+constexpr const char* kOsDownloadUrl = "https://www.elektron.se/support-downloads/monomachine";   // the page, not the file: Elektron moves its files
 
 // Hardware-style value display for the FX plugin's int parameters (storage and CC stay raw 0..127).
 inline juce::AudioParameterIntAttributes hwDisplay(bool bipolar)

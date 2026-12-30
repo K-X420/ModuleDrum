@@ -8,8 +8,8 @@ namespace mnm::plugin {
 struct OsRequirement {
     juce::String device = "Monomachine", osFile = "Elektron_SFX6-60_OS1.32B.syx", zipFile = "Elektron_SFX6-60_OS1.32B.zip";
     juce::String url;   // empty: kOsDownloadUrl
-    juce::String linkText;   // empty: "elektron.se  -  <zipFile>"
-    bool directDownload = true;   // the link downloads the zip itself (else it opens the device's download page)
+    juce::String linkText = "elektron.se  -  Monomachine support and downloads";   // empty: "elektron.se  -  <zipFile>"
+    bool directDownload = false;   // the link downloads the zip itself (else it opens the device's download page)
 };
 
 // Blocking screen shown until a valid OS file has been selected.

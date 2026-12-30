@@ -92,8 +92,9 @@ opens at the size you last chose in any of them, or smaller on a screen it would
 
 **ModuleDrum** needs the **Machinedrum UW OS 1.63**, which Elektron provides as a free download:
 
-1. Download [Elektron_SPS1-1UW_OS1.63.zip](https://www.elektron.se/wp-content/uploads/2024/09/Elektron_SPS1-1UW_OS1.63.zip)
-   from Elektron's website.
+1. Download [Elektron_SPS1-1UW_OS1.63.zip](https://www.elektron.se/media/2024/09/Elektron_SPS1-1UW_OS1.63.zip)
+   from Elektron's website. If that link has moved, it is on Elektron's
+   [Machinedrum page](https://www.elektron.se/support-downloads/machinedrum).
 2. Unzip it. Inside is `Elektron_SPS1-1UW_OS1.63.syx`.
 3. Open ModuleDrum, click **Select OS File...** and choose that `.syx` file.
 
@@ -101,8 +102,10 @@ You only have to do this once. The file stays where you put it: ModuleDrum reads
 copies it or redistributes it.
 
 **The Monomodule plugins** need **Monomachine OS 1.32B** in the same way:
-[Elektron_SFX6-60_OS1.32B.zip](https://www.elektron.se/wp-content/uploads/2024/09/Elektron_SFX6-60_OS1.32B.zip), which
-holds `Elektron_SFX6-60_OS1.32B.syx`. All of them and the Library app share the setting. With that file present
+[Elektron_SFX6-60_OS1.32B.zip](https://www.elektron.se/media/2024/09/Elektron_SFX6-60_OS1.32B.zip), which
+holds `Elektron_SFX6-60_OS1.32B.syx` (also on Elektron's
+[Monomachine page](https://www.elektron.se/support-downloads/monomachine)). All of them and the Library app share the
+setting. With that file present
 ModuleDrum also draws its LCD with the Monomachine's fonts and dials; without it, with a built-in stand-in font.
 
 ### Coming from "Monomodule MD"
